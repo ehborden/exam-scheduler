@@ -1,0 +1,8 @@
+# School files stay off GitHub: they can hold names, room numbers and exam times.
+*.json
+*.docx
+*.xlsx
+*.xls
+*.csv
+!templates/*.csv
+.DS_Store

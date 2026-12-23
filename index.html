@@ -1,0 +1,2107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exam Room Builder</title>
+<meta name="description" content="Plan exam schedules, rooms and proctors for a school exam week.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool, calm and exact
+   IDEA a quiet checklist sidebar beside one working view; the grid is the picture
+   COLOUR white ground, slate text, one blue accent; orange and red only on problem items in the work area
+   TYPE Inter throughout, 700 headings
+   LAYOUT step sidebar + content; sidebar becomes a top strip under 860px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0f19);--side:light-dark(#f8fafc,#0f1422);--ink:light-dark(#0f172a,#e5e9f2);--mute:light-dark(#475569,#9aa4b8);--zone:light-dark(#f1f5f9,#172033);--line:light-dark(#e2e8f0,#263149);--co:#2f5bea;--co2:light-dark(#2f5bea,#8aa4ff);--coz:light-dark(#e0e7ff,#1c2648);--err:light-dark(#b42318,#ff8a80);--errz:light-dark(#fef3f2,#3a1614);--warn:light-dark(#9a3412,#f5b66b);--warnz:light-dark(#fff7ed,#33230c);--okz:light-dark(#f0fdf4,#10291a);--ok:light-dark(#166534,#6fd496)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Inter,system-ui,sans-serif;font-weight:700;letter-spacing:-.015em;line-height:1.15;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+.band{padding-inline:clamp(16px,3vw,40px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{display:flex;min-height:100vh}
+.side{width:248px;flex:none;background:var(--side);border-right:1px solid var(--line);padding:24px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.side .brand{font-weight:700;font-size:16px;padding:0 10px 18px;line-height:1.3}
+.side .brand small{display:block;font-weight:500;font-size:12px;color:var(--mute)}
+#steps{display:flex;flex-direction:column;gap:2px}
+#steps a{display:flex;align-items:center;gap:10px;padding:10px;border-radius:8px;text-decoration:none;color:var(--ink)}
+#steps a:hover{background:var(--zone)}
+#steps a[aria-current]{background:var(--coz)}
+#steps .mk{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;font-style:normal;border:2px solid var(--line);color:var(--mute)}
+#steps .mk.done{background:var(--line);border-color:var(--line);color:var(--ink)}
+#steps a[aria-current] .mk{background:var(--co);border-color:var(--co);color:#fff}
+#steps .mk svg{width:12px;height:12px}
+#steps .lbl{flex:1;display:flex;flex-direction:column;line-height:1.3}
+#steps .lbl b{font-weight:600;font-size:14px}
+#steps .lbl small{font-size:12px;color:var(--mute)}
+#steps .ct{flex:none;font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--ink)}
+.sidefoot{margin-top:auto;padding-top:18px;display:flex;flex-direction:column;gap:2px}
+.link{background:none;border:0;padding:6px 10px;text-align:left;cursor:pointer;color:var(--mute);font-size:13px;font-weight:500;border-radius:6px}
+.link:hover{color:var(--ink);background:var(--zone)}
+.save{font-size:12px;color:var(--mute);padding:8px 10px 0}
+.content{flex:1;min-width:0}
+@media(max-width:1100px){.side{width:208px;padding:20px 10px}#steps a{padding:9px 8px;gap:8px}}
+@media(max-width:600px){.app{flex-direction:column}.side{width:auto;height:auto;position:static;border-right:0;border-bottom:1px solid var(--line);padding:12px}#steps{flex-direction:row;overflow-x:auto}#steps a{flex:none}#steps .lbl small{display:none}.sidefoot{flex-direction:row;flex-wrap:wrap;margin-top:6px;padding-top:6px}.side .brand{padding-bottom:8px}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600;font-size:14px;white-space:nowrap}
+.btn.pri{background:var(--co);border-color:var(--co);color:#fff}
+.btn:hover{border-color:var(--co2)}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible,.link:focus-visible{outline:3px solid color-mix(in srgb,var(--co2) 45%,transparent);outline-offset:1px}
+.btn[disabled]{opacity:.5;cursor:default}
+main section{padding-block:28px 56px}
+main section[hidden]{display:none}
+.lead{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;margin-bottom:20px}
+.lead h2{font-size:26px}
+.lead p{margin:8px 0 0;color:var(--mute);max-width:70ch;font-size:14px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sample{font-size:13px;color:var(--mute);margin:0 0 14px;padding:10px 14px;border-radius:8px;background:var(--zone)}
+body:not(.tips) .lead p,body:not(.tips) .card .need,body:not(.tips) .f small,body:not(.tips) .tip{display:none}
+.tipsToggle{font-size:13px;color:var(--mute);background:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px;cursor:pointer;min-height:32px}
+.tipsToggle[aria-pressed=true]{background:var(--zone);color:var(--ink)}
+</style>
+<div class="app">
+<aside class="side">
+  <div class="brand" id="sideTitle">Exam Room Builder</div>
+  <nav id="steps" aria-label="Steps">
+    <a href="#files"><i class="mk" id="mk_files">1</i><span class="lbl"><b>Files</b><small id="st_files"></small></span><span class="ct" id="ct_files" hidden></span></a>
+    <a href="#rules"><i class="mk" id="mk_rules">2</i><span class="lbl"><b>Sessions and rules</b><small id="st_rules"></small></span><span class="ct" id="ct_rules" hidden></span></a>
+    <a href="#schedule"><i class="mk" id="mk_schedule">3</i><span class="lbl"><b>Schedule</b><small id="st_schedule"></small></span><span class="ct" id="ct_schedule" hidden></span></a>
+    <a href="#rooms"><i class="mk" id="mk_rooms">4</i><span class="lbl"><b>Rooms</b><small id="st_rooms"></small></span><span class="ct" id="ct_rooms" hidden></span></a>
+    <a href="#proctors"><i class="mk" id="mk_proctors">5</i><span class="lbl"><b>Proctors</b><small id="st_proctors"></small></span><span class="ct" id="ct_proctors" hidden></span></a>
+    <a href="#export"><i class="mk" id="mk_export">6</i><span class="lbl"><b>Export</b><small id="st_export">Excel, CSV, project file</small></span><span class="ct" id="ct_export" hidden></span></a>
+  </nav>
+  <div class="sidefoot">
+    <label class="link" for="openProj">Open project file</label>
+    <input id="openProj" type="file" accept=".json" hidden>
+    <button class="link" id="saveProj" type="button">Save project file</button>
+    <button class="link" id="reset" type="button">Start over</button>
+    <span class="save" id="saveState">Not saved yet</span>
+  </div>
+</aside>
+<div class="content">
+<div id="confirmBox" class="band" hidden></div>
+<main>
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.card{border:1px solid var(--line);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:10px;background:var(--bg)}
+.card h3{font-size:17px}
+.card .need{font-size:13px;color:var(--mute);margin:0}
+.card .stat{font-size:14px;padding:8px 12px;border-radius:8px;background:var(--zone)}
+.card .stat.bad{background:var(--errz);color:var(--err)}
+.card .stat.good{background:var(--zone);color:var(--ink)}
+.tplLink{font-size:13px;color:var(--co2)}
+.prev{font-size:13px;color:var(--mute);overflow-wrap:anywhere;margin:0}
+.counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:12px;margin-top:22px}
+.counts div{border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.counts b{display:block;font:700 26px/1 Inter,sans-serif;font-variant-numeric:tabular-nums}
+.counts span{font-size:13px;color:var(--mute)}
+</style>
+<section id="files" class="band">
+  <div class="lead"><div><h2>Load your files</h2><p>Upload CSV or Excel files. Column names don't need to match exactly. The tool looks for the closest match and tells you which columns it used.</p></div></div>
+  <p class="sample" id="sampleNote">Sample data is loaded so you can see the tool working. Upload your own files to replace it.</p>
+  <div class="cards">
+    <div class="card">
+      <h3>Exam sections</h3>
+      <p class="need">Your Word schedule works as is: the tool reads each line like "Teacher 9-1 – 101 (Proctor)", the floater and library rows, and Art &amp; Games. Student counts carry over from the last file you loaded, or type them on the Rooms step. Or use a spreadsheet: One row per teacher or section. Needs Class and Teacher. Optional: Period (leave blank to let the Schedule step place it), # of Students, Main Classroom, Room, Proctor. The Master tab of a finished workbook works as is: its rooms, proctors, floaters, library and gym rows come in locked, so you can check the whole plan.</p>
+      <label class="btn pri" for="fExams">Upload exam sections</label>
+      <input id="fExams" type="file" accept=".csv,.xlsx,.xls,.docx" hidden>
+      <div class="stat" id="sExams"></div>
+      <a class="tplLink" href="templates/Class%20list%20template.csv" download="Class list template.csv">Download a blank template</a>
+      <p class="prev" id="pExams"></p>
+    </div>
+    <div class="card">
+      <h3>Room chart</h3>
+      <p class="need">One row per room. Needs a Capacity column (CAP works) and room names, which can sit in an unlabeled column next to it, like your room chart. Optional: Floor (otherwise the first digit of the room number).</p>
+      <label class="btn pri" for="fRooms">Upload room chart</label>
+      <input id="fRooms" type="file" accept=".csv,.xlsx,.xls" hidden>
+      <div class="stat" id="sRooms"></div>
+      <a class="tplLink" href="templates/Room%20chart%20template.csv" download="Room chart template.csv">Download a blank template</a>
+      <p class="prev" id="pRooms"></p>
+    </div>
+    <div class="card">
+      <h3>Proctor roster</h3>
+      <p class="need">One row per person. Needs Name (last name first), or Last name and First name. If two people share a last name, the tool adds a first initial (Smith A, Smith B). Write their names that way in the class list and notes too. Limits and roles go in the proctor notes on the Rules step.</p>
+      <label class="btn pri" for="fRoster">Upload proctor roster</label>
+      <input id="fRoster" type="file" accept=".csv,.xlsx,.xls" hidden>
+      <div class="stat" id="sRoster"></div>
+      <a class="tplLink" href="templates/Proctor%20roster%20template.csv" download="Proctor roster template.csv">Download a blank template</a>
+      <p class="prev" id="pRoster"></p>
+    </div>
+    <div class="card">
+      <h3>Last year's schedule</h3>
+      <p class="need">Optional. Load this year's exam sections first, then upload last year's schedule (Word, Excel, or CSV with a Period column). Each exam gets the period its grade and subject had last year. Exams that are new this year stay blank for the Schedule step to place. Periods you already set aren't changed.</p>
+      <label class="btn" for="fTpl">Upload last year's schedule</label>
+      <input id="fTpl" type="file" accept=".csv,.xlsx,.xls,.docx" hidden>
+      <div class="stat" id="sTpl">Not used</div>
+      <p class="prev" id="pTpl"></p>
+    </div>
+  </div>
+  <div class="counts" id="counts"></div>
+</section>
+
+<style>
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px 28px}
+fieldset{border:1px solid var(--line);border-radius:12px;padding:16px 18px 18px;margin:0;display:flex;flex-direction:column;gap:14px}
+legend{font:700 16px Inter,sans-serif;padding:0 6px}
+.f label{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
+.f small{display:block;color:var(--mute);font-size:13px;margin-top:4px}
+input[type=text],input[type=number],textarea,select{width:100%;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+textarea{min-height:110px;resize:vertical;font-size:14px;line-height:1.45}
+.gymrow{display:grid;grid-template-columns:7em minmax(0,1fr);gap:8px;align-items:center;margin-bottom:6px}
+.gymrow span{font-weight:600;font-size:14px;white-space:nowrap}
+fieldset.wide{grid-column:1/-1}
+.flab{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
+.tscroll{overflow-x:auto}
+table.sess{width:auto;min-width:100%}
+table.sess th{font-size:12.5px;padding:6px 6px}
+table.sess td{padding:6px;border-bottom:1px solid var(--line);vertical-align:middle}
+table.sess input[type=date],table.sess input[type=time]{width:auto;font-size:15px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+table.sess input[type=text]{min-width:14em}
+table.sess select{width:auto}
+.ck{display:inline-flex;align-items:center;gap:4px;margin-right:10px;font-size:14px;white-space:nowrap}
+.ck input{width:18px;height:18px;margin:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+</style>
+<section id="rules" class="band" hidden>
+  <div class="lead"><div><h2>Sessions and rules</h2><p>Open your project file to bring back your rules, or fill them in here. Rules save with the project.</p></div></div>
+  <div class="form">
+    <fieldset class="wide">
+      <legend>Exam sessions</legend>
+      <div class="f"><label for="s_title">Exam name</label><input type="text" id="s_title" data-sess="title" placeholder="Midterms"><small>Goes in the title and file name of the Word-style Excel export.</small></div>
+      <div class="f"><span class="flab" id="sessDaysLab">Exam days</span><div class="tscroll"><table class="sess" aria-labelledby="sessDaysLab"><thead><tr><th>Date</th><th>Day</th><th>Morning</th><th>Afternoon</th><th><span class="sr">Remove</span></th></tr></thead><tbody id="sessDays"></tbody></table></div><button class="btn" id="addDay" type="button">Add a day</button><small>Check which divisions test in each session. The Schedule step builds from these sessions.</small></div>
+      <div class="f"><span class="flab" id="sessTimesLab">Times</span><div class="tscroll"><table class="sess" aria-labelledby="sessTimesLab"><thead><tr><th>Session</th><th>Starts</th><th>Extended time starts</th><th>Ends</th><th>Note under the times</th></tr></thead><tbody id="sessTimes"></tbody></table></div><small>Ends is when extended time ends. Loading a Word schedule fills in its dates and times.</small></div>
+    </fieldset>
+    <fieldset>
+      <legend>Exam schedule</legend>
+      <div class="f"><label for="r_sched">Schedule rules</label><textarea id="r_sched" data-rule="schedRules" style="min-height:170px"></textarea><small>One rule per line:<br>together: Language, Writing Studies (same grade, same time)<br>HS 11th History in Thu PM (pins an exam)<br>Lastname not Tue AM (that teacher can't have an exam then)<br>Math not last day (avoided if possible; start with "must" to make it required)<br>teacher max 2 exams per day<br>teacher max 1 English on last day<br>Built in: a whole grade tests together, one exam per grade per period, no teacher on two exams at once, and a 3-exam day with English costs extra.</small></div>
+    </fieldset>
+    <fieldset>
+      <legend>Rooms</legend>
+      <div class="f"><label for="r_never">Never used for exams</label><input type="text" id="r_never" data-rule="never"><small>Comma-separated room names.</small></div>
+      <div class="f"><label for="r_small">Small classes only</label><input type="text" id="r_small" data-rule="small"><small>Room:most students, such as 101:5, 102:10.</small></div>
+      <div class="f"><label for="r_cap">Capacity changes</label><input type="text" id="r_cap" data-rule="capOverride"><small>Room:capacity. These replace the room chart.</small></div>
+      <div class="pair">
+        <div class="f"><label for="r_share">Shared-section rooms</label><input type="text" id="r_share" data-rule="shareRooms"><small>Two sections of one teacher can share.</small></div>
+        <div class="f"><label for="r_sup">Support-proctor rooms</label><input type="text" id="r_sup" data-rule="supportRooms"><small>Any class here gets one more proctor besides the teacher.</small></div>
+        <div class="f"><label for="r_last">Last-resort floors</label><input type="text" id="r_last" data-rule="lastFloors"><small>Used only when nothing else fits.</small></div>
+      </div>
+      <div class="f"><label for="r_block">Rooms busy in some periods</label><textarea id="r_block" data-rule="blockedRooms" style="min-height:70px"></textarea><small>Periods | rooms | reason. Assign rooms skips them, and the check flags them.</small></div>
+      <div class="f"><label for="r_groups">Across-the-hall groups</label><textarea id="r_groups" data-rule="groups"></textarea><small>One group per line. A teacher's sections go in rooms from one group. Any rooms in a group can pair.</small></div>
+    </fieldset>
+    <fieldset>
+      <legend>Gym</legend>
+      <div class="f"><label for="r_gymRoom">Gym room name</label><input type="text" id="r_gymRoom" data-rule="gymRoom"><small>Capacity comes from the room chart or Capacity changes.</small></div>
+      <div class="f"><label>Whole exam in the gym, by period</label><div id="gymPick"></div><small>Grades 10 to 12 only, 11th and 12th first, no Language. The check flags anything else.</small></div>
+      <div class="f"><label for="r_gymX2">Part of another exam in the gym</label><textarea id="r_gymX2" data-rule="gymExtraClasses" style="min-height:70px"></textarea><small>Period | class | teachers. Example: Tue AM | HS 11th Math | Lastname, Lastname. Leave teachers blank for the whole exam.</small></div>
+      <div class="f"><label for="r_gymEx">Teachers who stay in a classroom</label><input type="text" id="r_gymEx" data-rule="gymExclude"><small>Comma-separated last names.</small></div>
+    </fieldset>
+    <fieldset>
+      <legend>Proctors</legend>
+      <div class="pair">
+        <div class="f"><label for="r_target">Assignments per person</label><input type="number" id="r_target" min="1" max="8" data-rule="target"><small>Counts own exam and duties.</small></div>
+        <div class="f"><label for="r_lib">Library staff per period</label><input type="number" id="r_lib" min="0" max="4" data-rule="libraryPer"></div>
+        <div class="f"><label for="r_gymX">Extra gym proctors</label><input type="number" id="r_gymX" min="0" max="4" data-rule="gymExtra"><small>Besides one exam teacher.</small></div>
+        <div class="f"><label for="r_comb">Combine floaters at</label><input type="number" id="r_comb" min="0" max="20" data-rule="floaterCombine"><small>Two neighboring floors with this many rooms or fewer share one floater. 0 turns it off.</small></div>
+      </div>
+      <div class="f"><label for="r_fill">Add extra posts to reach the target</label><select id="r_fill" data-rule="fillToTarget"><option value="yes">Yes, on days people already come in</option><option value="no">No, only required posts</option></select><small>Extra floaters and library help go to people under their target. Everyone aims for 2 sessions on one day and 1 on another.</small></div>
+      <div class="f"><label for="r_libc">Periods with the library closed</label><input type="text" id="r_libc" data-rule="libraryClosed"><small>Comma-separated, such as Thu PM.</small></div>
+      <div class="f"><label for="r_notes">Proctor notes</label><textarea id="r_notes" data-rule="notes" style="min-height:170px"></textarea><small>One person per line: Name: rule; rule. Rules: unavailable Thu (or PM, or Tue AM), max 2, library, floater, floater 4th (that floor), gym (extra gym proctor), ms only, pair Lastname (same day, different jobs), coteach Lastname 8-1 (shares that section's exam), no library, support (first pick for support-proctor rooms).</small></div>
+      <div class="f"><label for="r_duties">Other duties</label><textarea id="r_duties" data-rule="duties"></textarea><small>Day | duty | names. These count toward each person's total.</small></div>
+    </fieldset>
+  </div>
+</section>
+
+<style>
+.opt{border:1px solid var(--line);border-radius:12px;margin-top:20px;overflow:hidden}
+.opt>header{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line)}
+.opt h3{font-size:18px}
+.opt .sum{display:flex;flex-wrap:wrap;gap:6px;font-size:13px}
+.opt .sum span{padding:3px 10px;border-radius:999px;background:var(--zone);white-space:nowrap}
+.opt .body{padding:16px 18px;display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.opt ul{margin:0;padding-left:18px;font-size:14px}
+.opt ul li{margin-bottom:4px}
+.opt h4{font-size:14px;margin:0 0 6px;color:var(--mute)}
+.sg{border-collapse:separate;border-spacing:5px;min-width:100%;width:auto}
+.sg th{border:0;padding:4px 8px;font-size:13px;color:var(--mute);font-weight:600}
+.sg th small{display:block;font-weight:400;font-size:12px}
+.sg td{border:0;border-radius:8px;background:var(--zone);padding:9px 10px;font-size:13px;line-height:1.3;min-width:7em}
+.sg td[data-s=math]{background:light-dark(#fce7f3,#3a1a2c)}.sg td[data-s=science]{background:light-dark(#dcfce7,#12301f)}.sg td[data-s=history]{background:light-dark(#e0e7ff,#1d2547)}.sg td[data-s=english]{background:light-dark(#e0f2fe,#0f2a3d)}.sg td[data-s=language]{background:light-dark(#fef3c7,#352a0c)}.sg td[data-s=other]{background:light-dark(#f3e8ff,#2a1a3d)}
+.sg td.g{background:none;font-weight:600;white-space:nowrap;min-width:0}
+.sg td.mv{box-shadow:inset 0 0 0 2px var(--co2);font-weight:600}
+.sg td.x{background:none}
+.sg td.e{background:none;border:1px dashed var(--line)}
+.sg td.bad{box-shadow:inset 0 0 0 2px #ea580c}
+.unsch{font-size:14px;color:var(--mute);margin:10px 0 0}
+</style>
+<section id="schedule" class="band" hidden>
+  <div class="lead">
+    <div><h2>Schedule</h2><p>Build schedule places every exam in a period. Exams that already have a period count as a draft, and the tool moves as few as it can. It shows the three best options. Pick one to use it.</p></div>
+    <div class="tools"><button class="btn pri" id="runSched" type="button">Build schedule</button></div>
+  </div>
+  <div id="schedNote"></div>
+  <div class="opt" id="curSched"></div>
+  <div id="schedOpts"></div>
+</section>
+
+<style>
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.chip{min-height:40px;padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600;font-size:14px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.chip i{font-style:normal;margin-left:6px;padding:0 7px;border-radius:999px;background:var(--zone);color:var(--ink);font-size:12px}
+.split{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:900px){.split{grid-template-columns:minmax(0,1fr)}}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--line);padding:8px 6px;white-space:nowrap}
+td{border-bottom:1px solid var(--line);padding:6px;vertical-align:middle}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.div td{background:var(--zone);font-weight:600;font-size:13px;color:var(--mute)}
+.cell{display:flex;gap:4px;align-items:center;margin:2px 0}
+.cell input{min-width:6em;padding:6px 8px}
+.cell input.bad{border-color:var(--err);background:var(--errz)}
+.lock{width:36px;min-height:36px;flex:none;border:1px solid var(--line);border-radius:6px;background:var(--bg);cursor:pointer;display:grid;place-items:center}
+.lock[aria-pressed=true]{background:var(--zone);border-color:var(--co2);color:var(--co2)}
+.lock svg{width:16px;height:16px}
+td input[type=number]{width:4.2em;padding:6px}
+.issues{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--side)}
+.issues h3{font-size:15px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.issues ul{list-style:none;margin:0;padding:0;max-height:560px;overflow:auto}
+.issues li{padding:10px 16px;background:var(--bg);border-bottom:1px solid var(--line);font-size:14px;display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:8px}
+.issues li b{font-size:12px;text-transform:none;padding:2px 6px;border-radius:4px;height:max-content;text-align:center}
+.e b{background:var(--errz);color:var(--err)}.w b{background:var(--warnz);color:var(--warn)}.i b{background:var(--zone);color:var(--mute)}
+.issues li.none{display:block;padding:16px 14px;color:var(--ok)}
+.issues small{display:block;color:var(--mute);font-size:12px}
+.note{font-size:14px;padding:10px 14px;border-radius:8px;background:var(--warnz);color:var(--warn);margin:0 0 14px}
+.note.ok{background:var(--okz);color:var(--ok)}
+.grid{margin-top:32px;border-top:1px solid var(--line);padding-top:16px}
+.grid summary{cursor:pointer;font-weight:600;font-size:15px;padding:6px 0}
+.tiles{display:flex;flex-direction:column;gap:14px;margin:4px 0 28px}
+.tsum{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mute);align-items:center}
+.tsum b{color:var(--ink)}
+.tsum i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px;font-style:normal}
+.floor{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:start}
+.floor>span{font-size:13px;font-weight:600;color:var(--mute);padding-top:10px}
+.trow{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.tile{border-radius:10px;padding:9px 10px;display:flex;flex-direction:column;gap:2px;background:var(--side);border:1px solid var(--line);font-size:12px;color:var(--mute);line-height:1.35}
+.tile b{font-size:14px;color:var(--ink)}
+.tile span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile.open{background:var(--bg);border:1px dashed color-mix(in srgb,var(--mute) 55%,transparent)}
+.tile.open em{color:var(--ok);font-style:normal;font-weight:600}
+.tile.warn{background:var(--warnz);border:2px solid #ea580c}
+.tile.warn em{color:var(--warn);font-style:normal;font-weight:600}
+.grid p{color:var(--mute);margin:0 0 12px;font-size:14px}
+.rg{border-collapse:separate;border-spacing:3px;width:auto;min-width:100%}
+.rg th{border:0;padding:4px 6px}
+.rg td{border:0;padding:6px 8px;border-radius:4px;background:var(--zone);font-size:12.5px;line-height:1.3;min-width:8.5em;vertical-align:top}
+.rg td.rm{background:none;font-weight:600;font-size:14px;min-width:0;white-space:nowrap}
+.rg td.fl{background:none;color:var(--mute);font-size:12px;padding-top:14px}
+.rg td.empty{background:none;border:1px dashed var(--line)}
+.rg td.off{background:repeating-linear-gradient(135deg,var(--zone) 0 4px,transparent 4px 8px)}
+.rg td.bad{background:var(--errz);color:var(--err)}
+.rg td.sh{background:var(--warnz);color:var(--warn)}
+.rg td span{display:block;color:var(--mute)}
+.rg td.bad span,.rg td.sh span{color:inherit;opacity:.8}
+</style>
+<section id="rooms" class="band" hidden>
+  <div class="lead">
+    <div><h2>Rooms</h2><p>Assign rooms fills every unlocked room. Type a room to set it yourself; that locks it so the next run keeps it.</p></div>
+    <div class="tools">
+      <button class="btn pri" id="runRooms" type="button">Assign rooms</button>
+      <button class="btn" id="unlockRooms" type="button">Unlock all rooms</button>
+    </div>
+  </div>
+  <div id="roomNote"></div>
+  <div class="chips" id="roomChips" role="group" aria-label="Session"></div>
+  <div id="roomTiles"></div>
+  <div class="split">
+    <div class="scroll"><table id="roomTable"></table></div>
+    <div class="issues"><h3 id="issueHead">Room check</h3><ul id="issueList"></ul></div>
+  </div>
+  <details class="grid">
+    <summary>All sessions at once</summary>
+    <p>Each cell shows who is in the room and how full it is. Red means a problem, amber means a shared room, stripes mean the room isn't for testing.</p>
+    <div class="scroll"><table class="rg" id="roomGrid"></table></div>
+  </details>
+</section>
+
+<style>
+.load td.flag{color:var(--err);font-weight:600}
+.load td.under{color:var(--warn);font-weight:600}
+.load td small{display:block;color:var(--mute);font-size:12px}
+.subhead{font-size:20px;margin:30px 0 10px}
+</style>
+<section id="proctors" class="band" hidden>
+  <div class="lead">
+    <div><h2>Proctors</h2><p>Teachers proctor their own room, gym classes included. A teacher with two rooms in one period circulates, so each room gets its own proctor. Support-proctor rooms get one more. Type a name to set it yourself; that locks it.</p></div>
+    <div class="tools">
+      <button class="btn pri" id="runProc" type="button">Assign proctors</button>
+      <button class="btn" id="unlockProc" type="button">Unlock all proctors</button>
+    </div>
+  </div>
+  <div id="procNote"></div>
+  <div class="chips" id="procChips"></div>
+  <div class="split">
+    <div>
+      <div class="scroll"><table id="procTable"></table></div>
+      <h3 class="subhead">Floaters, library and gym</h3>
+      <div class="scroll"><table id="slotTable"></table></div>
+    </div>
+    <div>
+      <div class="issues" style="margin-bottom:18px"><h3 id="procIssueHead">Proctor check</h3><ul id="procIssues"></ul></div>
+      <div class="issues"><h3>Proctor load</h3><div class="scroll"><table class="load" id="loadTable"></table></div></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.exp{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.exp pre{background:var(--zone);padding:12px;border-radius:6px;font-size:12.5px;max-height:240px;margin:0}
+#expMsg{margin-top:14px}
+</style>
+<section id="export" class="band" hidden>
+  <div class="lead"><div><h2>Export</h2><p>The workbook has one tab per period, a Master tab, the proctor load and the room check. Columns: Class, Teacher, # of Students, Main Classroom, Room, Proctor.</p></div></div>
+  <div class="exp">
+    <div class="card"><h3>Schedule, Word layout</h3><p class="need">An Excel file laid out like your Word schedule: Middle School and High School sheets, days across the top, each exam with its teachers, rooms and proctors.</p><button class="btn pri" id="dlW" type="button">Download schedule .xlsx</button></div>
+    <div class="card"><h3>Excel workbook</h3><p class="need">One tab per period, plus Master, proctor load and room check.</p><button class="btn" id="dlX" type="button">Download .xlsx</button></div>
+    <div class="card"><h3>Master CSV</h3><p class="need">One sheet with a Period column. Re-upload it here next time to pick up where you left off.</p><button class="btn" id="dlC" type="button">Download .csv</button><button class="btn" id="cpC" type="button">Copy CSV</button></div>
+  </div>
+  <div id="expMsg"></div>
+</section>
+</main>
+</div>
+</div>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script>
+const L = (() => {
+  const LIMIT = 150000;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const clean = s => String(s == null ? '' : s).replace(/^\s*room\s*/i, '').trim();
+  const norm = s => clean(s).toLowerCase();
+  const key = s => String(s == null ? '' : s).toLowerCase().replace(/[^a-z]/g, '');
+  const num = s => { const m = String(s == null ? '' : s).match(/\d+/); return m ? +m[0] : null; };
+  const base = t => String(t || '').replace(/\s*-\s*$/, '').replace(/\s+\d+(\/\d+)?-[\w]+\s*$/, '').trim();
+  const people = t => base(t).split('/').map(s => s.trim()).filter(Boolean);
+  const names = c => String(c || '').split(/\s*(?:\+|,|&|;|\/|\band\b)\s*/i).map(s => base(s.trim())).filter(Boolean);
+
+  function parseCSV(text) {
+    const rows = []; let row = [], f = '', q = false, i = 0;
+    text = String(text).replace(/^﻿/, '');
+    while (i < text.length) {
+      const c = text[i];
+      if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i += 2; continue; } q = false; i++; continue; } f += c; i++; continue; }
+      if (c === '"') { q = true; i++; continue; }
+      if (c === ',') { row.push(f); f = ''; i++; continue; }
+      if (c === '\r') { i++; continue; }
+      if (c === '\n') { row.push(f); rows.push(row); row = []; f = ''; i++; continue; }
+      f += c; i++;
+    }
+    if (f !== '' || row.length) { row.push(f); rows.push(row); }
+    return rows.filter(r => r.some(x => x.trim() !== ''));
+  }
+  function table(text) {
+    const r = parseCSV(text); if (!r.length) return { head: [], rows: [] };
+    const cnt = a => a.filter(x => x.trim()).length;
+    const mx = Math.max(...r.slice(0, 10).map(cnt));
+    let h = 0; while (h < r.length - 1 && cnt(r[h]) < mx) h++;
+    const head = r[h].map(x => x.trim());
+    return { head, rows: r.slice(h + 1).map(a => { const o = {}; head.forEach((k, j) => o[k] = (a[j] || '').trim()); return o; }) };
+  }
+  const col = (head, tests) => { for (const t of tests) { const k = head.find(h => t.test(h)); if (k) return k; } return null; };
+  const csvLine = a => a.map(v => { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(',');
+
+  function parseClass(c) {
+    c = String(c || '');
+    const grades = [...c.matchAll(/(\d{1,2})(st|nd|rd|th)/gi)].map(m => +m[1]);
+    let div = /\bMS\b/.test(c) ? 'MS' : /\bHS\b/.test(c) ? 'HS' : '';
+    if (!div && grades.length) div = Math.max(...grades) <= 8 ? 'MS' : 'HS';
+    return { div, grades, lang: /language/i.test(c), eng: /english/i.test(c) };
+  }
+  const DAYS = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' };
+  function normPeriod(p) {
+    p = String(p || '').trim(); if (!p) return '';
+    const d = (p.match(/\b(mon|tue|wed|thu|fri|sat|sun)[a-z]*/i) || [])[1];
+    const h = /\b(pm|afternoon)\b/i.test(p) ? 'PM' : /\b(am|morning)\b/i.test(p) ? 'AM' : '';
+    return d && h ? DAYS[d.toLowerCase()] + ' ' + h : p;
+  }
+  const dayOf = p => String(p).trim().split(/\s+/)[0] || p;
+  const halfOf = p => /pm|afternoon/i.test(p) ? 'PM' : 'AM';
+  function periodsOf(rows) { const s = []; rows.forEach(r => { if (r.period && !s.includes(r.period)) s.push(r.period); }); const D = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']; if (s.every(p => /^(Mon|Tue|Wed|Thu|Fri) (AM|PM)$/.test(p))) s.sort((a, b) => D.indexOf(a.slice(0, 3)) - D.indexOf(b.slice(0, 3)) || a.localeCompare(b)); return s; }
+
+  function importExams(text) {
+    const { head, rows } = table(text);
+    const cP = col(head, [/^period$/i, /period|session|slot|time/i]);
+    const cC = col(head, [/^class$/i, /^exam$/i, /class|exam|course|subject/i]);
+    const cT = col(head, [/^teacher$/i, /teacher|instructor/i]);
+    const cN = col(head, [/^#/i, /students|enroll|count|size/i]);
+    const cM = col(head, [/main/i, /home/i]);
+    const cR = col(head, [/^room$/i, /exam room|testing room/i]);
+    const cX = col(head, [/^proctor$/i, /proctor/i]);
+    if (!cC || !cT) throw new Error('This file needs Class and Teacher columns, and Period if you have a draft. Columns found: ' + head.join(', '));
+    const out = [], support = []; let id = 0;
+    for (const r of rows) {
+      if (Object.values(r).some(v => /^(person|name)$/i.test(String(v).trim()))) break;
+      const t = r[cT] || '', p = normPeriod(cP ? r[cP] : ''), c = r[cC] || '';
+      const px = cX ? String(r[cX] || '').trim() : '';
+      if (/floater|library|gym proctor|additional gym|support post/i.test(c + ' ' + t) && !/\d{1,2}(st|nd|rd|th)\b/.test(c)) {
+        if (p && px) { const label = [c, t].map(x => x.trim()).filter(Boolean).join(', '); const kind = /library/i.test(label) ? 'library' : /gym/i.test(label) ? 'gym' : 'float'; support.push({ id: `${p}|imp|${support.length}`, period: p, kind, label, floors: (label.match(/\d/g) || []), name: px, locked: !!px }); }
+        continue;
+      }
+      if (!t || !c) continue;
+      if (/^art\b/i.test(c)) continue;
+      const parts = String(cR ? r[cR] || '' : '').split(/\s*(?:\/|;|\band\b)\s*/i).map(x => clean(x.replace(/\(.*?\)/g, ''))).filter(Boolean);
+      const rooms = parts.length ? parts : [''];
+      let procs = rooms.map(() => '');
+      if (px && rooms.length > 1 && /\(\s*room/i.test(px)) px.split(/\s*;\s*/).forEach(seg => { const m = seg.match(/^(.*?)\(\s*room\s*([^)]+)\)/i); if (m) { const i = rooms.findIndex(x => norm(x) === norm(m[2])); if (i >= 0) procs[i] = m[1].trim(); } });
+      else if (px && rooms.length > 1) { const nm = px.split(/\s*(?:;|,)\s*/); procs = rooms.map((_, i) => nm[i] || ''); }
+      else procs = [px];
+      out.push({ id: 'r' + (id++), period: p, cls: c.trim(), teacher: t.trim(), n: num(cN ? r[cN] : ''), main: cM ? clean(r[cM]) : '', need: rooms.length, rooms, lockR: rooms.map(x => !!x), proctors: procs, lockP: procs.map(x => !!x) });
+    }
+    if (!out.length) throw new Error('No exam rows found. Each row needs a class and teacher.');
+    return { rows: out, support, cols: [cP, cC, cT, cN, cM, cR, cX].filter(Boolean) };
+  }
+  // ---------- Word schedule (grid) import ----------
+  const DAYRX = /\b(mon|tue|wed|thu|fri)[a-z]*\b/i;
+  const SEP = /\s+[–—-]\s+|\s+[–—-](?=\s*\d)|(?<=\D)\s*[–—]\s*/;
+  function splitNames(s) { return String(s || '').split(/\s*(?:,|&|\band\b|\+|;|\.\s)\s*/i).map(x => x.trim()).filter(x => x && !/^\(?\s*\)?$/.test(x)); }
+  function supportLine(line) {
+    const m = line.match(/^([^–—:-]*?(?:floor|floater|library|coverage|gym)[^–—:-]*?)\s*(?:[–—-]|:)\s*(.+)$/i);
+    if (!m || /open|until|schedule/i.test(m[1])) return null;
+    const left = m[1].trim();
+    const kind = /library/i.test(left) ? 'library' : /gym/i.test(left) ? 'gym' : 'float';
+    return { kind, label: left, floors: (left.match(/\d/) || []).slice(0, 1), names: splitNames(m[2]) };
+  }
+  function teacherLine(line) {
+    const m = line.match(/^(.+?)\s*[–—-]\s+(.+)$/) || line.match(/^(.+?)\s+[–—-]\s*(.+)$/);
+    if (!m) return null;
+    let right = m[2].trim();
+    const parts = right.split(/\s+and\s+|\s*\/\s*|\s*,\s*(?=\d)/);
+    if (parts.length > 1 && parts.filter(p => /\([^)]*\)/.test(p)).length > 1) {
+      const rooms = parts.map(p => /find room|tbd/i.test(p) ? '' : clean(p.replace(/\(.*?\)/g, '')));
+      const procs = parts.map(p => ((p.match(/\(([^)]*)\)/) || [])[1] || '').trim());
+      return { teacher: m[1].trim(), rooms, procs, perRoom: true };
+    }
+    const par = right.match(/\(([^)]*)\)\s*$/); const procs = par ? splitNames(par[1]) : [];
+    right = right.replace(/\(([^)]*)\)\s*$/, '').trim();
+    const rooms = /find room|tbd|\?\?/i.test(right) ? [''] : right.split(/\s+and\s+|\s*\/\s*|\s*,\s*/).map(clean).filter(Boolean);
+    return { teacher: m[1].trim(), rooms: rooms.length ? rooms : [''], procs };
+  }
+  function gradeWord(g) { return g.split('/').map(x => x + 'th').join('/'); }
+  function parseCell(text, ctx, out) {
+    const lines = String(text || '').split('\n').flatMap(l => l.split(/(?<=\))\s+(?=[A-Z][\w'.-]*(?:\/[A-Z][\w'.-]*)?(?:\s+\d[\w\/-]*)?\s*[–—-]\s)/)).map(l => l.replace(/\s+/g, ' ').trim());
+    if (lines.find(Boolean) && /^art\s*&\s*games/i.test(lines.find(Boolean))) {
+      lines.slice(lines.findIndex(Boolean) + 1).forEach(l => { const m = l.match(/[–—-]\s*(.+)$/); if (m) splitNames(m[1].replace(/\(.*?\)/g, '')).forEach(n => out.duties.push({ day: ctx.day, name: n })); });
+      return;
+    }
+    let subj = null, grade = ctx.rowGrade || null, prevBlank = true;
+    for (const l of lines) {
+      if (!l) { prevBlank = true; continue; }
+      if (/^(dismissal|make\s*up|students|office|no midterms|library open|lunch|\d+(am|pm)\b)/i.test(l)) { prevBlank = false; continue; }
+      const sp = supportLine(l);
+      if (sp) { sp.names.forEach(n => out.support.push({ period: ctx.period, kind: sp.kind, label: sp.label, floors: sp.floors, name: n })); prevBlank = false; continue; }
+      const gh = l.match(/^(\d{1,2}(?:\/\d{1,2})?)(?:st|nd|rd|th)*\s*:\s*(.+)$/i);
+      if (gh) { grade = gh[1]; subj = gh[2].split(/\s+[–—-]\s+/)[0].replace(/\s*[–—-]\s*$/, '').trim(); prevBlank = false; continue; }
+      const t = teacherLine(l);
+      if (ctx.div === 'HS' && (prevBlank || !subj) && !t) { subj = l; prevBlank = false; continue; }
+      prevBlank = false;
+      if (!subj || !grade) continue;
+      const tl = t || { teacher: l, rooms: [''], procs: [] };
+      const cls = `${ctx.div} ${gradeWord(grade)} ${subj}`;
+      const tk = people(tl.teacher).map(key);
+      let procs;
+      if (tl.perRoom || (tl.rooms.length > 1 && tl.procs.length === tl.rooms.length)) procs = tl.procs;
+      else if (tl.rooms.length > 1) procs = tl.rooms.map((_, i) => tl.procs[i] || '');
+      else { const extra = tl.procs.filter(p => !tk.includes(key(p))); procs = [extra.length ? (ctx.supportRooms.has(norm(tl.rooms[0])) || /gym/i.test(tl.rooms[0]) ? [base(tl.teacher), ...extra] : extra).join(' + ') : (tl.rooms[0] ? base(tl.teacher) : '')]; }
+      out.rows.push({ period: ctx.period, cls, teacher: tl.teacher, rooms: tl.rooms.map(r => /^gym$/i.test(r) ? 'Gym' : r), proctors: procs });
+    }
+  }
+  function parseScheduleGrids(tables, rules) {
+    const supportRooms = listSet((rules || {}).supportRooms);
+    const out = { rows: [], support: [], duties: [], layout: [], notes: [] };
+    let div = 'MS';
+    tables.forEach(tb => {
+      if (/middle/i.test(tb.heading || '')) div = 'MS'; else if (/high|upper/i.test(tb.heading || '')) div = 'HS';
+      const g = tb.rows; if (!g.length) return;
+      const hr = g.findIndex(r => r.filter(c => DAYRX.test(String(c).split('\n')[0])).length >= 2);
+      if (hr < 0) return;
+      const dayCols = g[hr].map((c, i) => ({ i, day: (String(c).match(DAYRX) || [])[0], head: String(c) })).filter(x => x.day && x.i > 0).map(x => ({ ...x, day: normPeriod(x.day + ' am').split(' ')[0] }));
+      const tableHalf = /afternoon/i.test(g[hr][0] + ' ' + (tb.heading || '')) ? 'PM' : /morning/i.test(g[hr][0]) ? 'AM' : null;
+      const L = { div, half: tableHalf, heading: tb.heading || '', header: g[hr].slice(), days: dayCols.map(d => d.day), rows: [] };
+      const seen = new Set();
+      g.slice(hr + 1).forEach(r => {
+        const label = String(r[0] || '').trim();
+        const half = /afternoon/i.test(label) ? 'PM' : /morning/i.test(label) ? 'AM' : tableHalf;
+        const rowGrade = (label.match(/^\s*(\d{1,2})(?:st|nd|rd|th)?\s*$/m) || [])[1] || null;
+        const isGym = /gym proctor/i.test(label), isFloat = /floater|library/i.test(label);
+        const isExam = !!rowGrade || /exams?\s*:/i.test(label);
+        const type = isGym ? 'gym' : isFloat ? 'support' : isExam ? 'exam' : (r.slice(1).some(c => /^\s*art\s*&\s*games/i.test(c)) ? 'duties' : 'info');
+        L.rows.push({ type, label, half, grade: rowGrade, cells: r.slice() });
+        dayCols.forEach(dc => {
+          const text = String(r[dc.i] || ''); if (!text.trim()) return;
+          const period = half ? dc.day + ' ' + half : '';
+          const merged = text === String(g[hr][dc.i] || '') && dc.i < r.length;
+          const sig = dc.i + '|' + text;
+          if (merged || seen.has(sig) && text.length > 40) { if (!seen.has(sig)) { seen.add(sig); text.split('\n').forEach(l => { const sp = supportLine(l.trim()); if (sp && period) sp.names.forEach(n => out.support.push({ period, kind: sp.kind, label: sp.label, floors: sp.floors, name: n })); }); if (period) out.notes.push({ period, div, text }); } return; }
+          seen.add(sig);
+          if (type === 'duties') { parseCell(text, { div, rowGrade, period, day: dc.day, supportRooms }, out); return; }
+          if (!period) return;
+          if (type === 'gym') { splitNames(text).forEach(n => out.support.push({ period, kind: 'gym', label: 'Gym proctor', floors: [], name: n })); return; }
+          parseCell(text, { div, rowGrade, period, day: dc.day, supportRooms }, out);
+        });
+      });
+      out.layout.push(L);
+    });
+    let id = 0;
+    const rows = out.rows.map(r => ({ id: 'w' + (id++), period: r.period, cls: r.cls, teacher: r.teacher, n: null, main: '', need: r.rooms.length, rooms: r.rooms, lockR: r.rooms.map(x => !!x), proctors: r.proctors, lockP: r.proctors.map(x => !!x) }));
+    const support = out.support.map((s, i) => ({ id: `${s.period}|imp|w${i}`, period: s.period, kind: s.kind === 'gym' ? 'gym' : s.kind, label: s.kind === 'float' ? (s.floors.length ? `Floater, floor ${s.floors[0]}` : 'Floater') : s.kind === 'gym' ? 'Gym proctor' : s.label, floors: s.floors, name: s.name, locked: true }));
+    const dmap = new Map(); out.duties.forEach(d => { if (!dmap.has(d.day)) dmap.set(d.day, []); if (!dmap.get(d.day).includes(d.name)) dmap.get(d.day).push(d.name); });
+    const duties = [...dmap.entries()].map(([d, ns]) => `${d} | MS Art & Games | ${ns.join(', ')}`).join('\n');
+    return { rows, support, duties, layout: out.layout, notes: out.notes };
+  }
+  function carryCounts(newRows, oldRows) {
+    const exact = new Map(), byBase = new Map();
+    (oldRows || []).forEach(r => { if (r.n == null) return; exact.set(r.cls + '|' + String(r.teacher).toLowerCase().replace(/\s+/g, ''), r); const k = r.cls + '|' + key(base(r.teacher)); const v = byBase.get(k) || { n: 0, main: r.main }; v.n += r.n; byBase.set(k, v); });
+    let hit = 0;
+    newRows.forEach(r => { const e = exact.get(r.cls + '|' + String(r.teacher).toLowerCase().replace(/\s+/g, '')) || byBase.get(r.cls + '|' + key(base(r.teacher))); if (e) { r.n = e.n; r.main = r.main || e.main || ''; hit++; } });
+    return hit;
+  }
+
+  // ---------- Exam sessions (days, dates, divisions, times) ----------
+  const WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+  const FULLDAY = { Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday' };
+  const TKEYS = ['MS AM', 'MS PM', 'HS AM', 'HS PM'];
+  function sessionsFromPeriods(text, title) {
+    const days = [];
+    String(text || '').split('\n').forEach(l => {
+      const i = l.indexOf(':'); const name = (i < 0 ? l : l.slice(0, i)).trim(); if (!name) return;
+      const divs = i < 0 ? ['MS', 'HS'] : l.slice(i + 1).split(/[,\s]+/).map(x => x.trim().toUpperCase()).filter(x => x === 'MS' || x === 'HS');
+      const day = dayOf(name), half = halfOf(name);
+      let d = days.find(x => x.day === day); if (!d) days.push(d = { day, date: '', AM: [], PM: [] });
+      if (half === 'AM' || half === 'PM') d[half] = divs;
+    });
+    const times = {}; TKEYS.forEach(k => times[k] = { start: '', ext: '', end: '', note: '' });
+    return { title: title || '', days, times };
+  }
+  function periodsFromSessions(s) {
+    const out = [];
+    ((s && s.days) || []).forEach(d => ['AM', 'PM'].forEach(h => { if ((d[h] || []).length) out.push(`${d.day} ${h}: ${d[h].join(', ')}`); }));
+    return out.join('\n');
+  }
+  const dayFromDate = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); if (!m) return ''; return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(+m[1], +m[2] - 1, +m[3]).getDay()]; };
+  function clock(t) { const m = /^(\d{1,2}):(\d{2})$/.exec(t || ''); if (!m) return null; const h = +m[1]; return { txt: ((h % 12) || 12) + ':' + m[2], ap: h < 12 ? 'a.m.' : 'p.m.', short: ((h % 12) || 12) + (m[2] === '00' ? '' : ':' + m[2]) + (h < 12 ? 'am' : 'pm') }; }
+  function rangeText(a, b) { const A = clock(a), B = clock(b); if (!A || !B) return ''; return A.ap === B.ap ? `${A.txt} - ${B.txt} ${B.ap}` : `${A.txt} ${A.ap} - ${B.txt} ${B.ap}`; }
+  function timeLines(s, div, half) {
+    const t = ((s && s.times) || {})[div + ' ' + half] || {}; const out = [];
+    const r = rangeText(t.start, t.end); if (r) out.push(r);
+    const e = rangeText(t.ext, t.end); if (e) out.push(`(Extended time from ${e})`);
+    return out;
+  }
+  function dateLabel(d) { const name = FULLDAY[d.day] || d.day; const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d.date || ''); return m ? `${name}, ${+m[2]}/${+m[3]}` : name; }
+  // Read "9:30 - 11:00 a.m." style text into 24-hour "HH:MM" values.
+  function to24(hm, ap) { let [h, m] = hm.split(':').map(Number); if (ap === 'p' && h < 12) h += 12; if (ap === 'a' && h === 12) h = 0; return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'); }
+  function guessAp(hm, endHm, endAp) { const h = +hm.split(':')[0] % 12, eh = +endHm.split(':')[0] % 12; return h > eh ? (endAp === 'p' ? 'a' : 'p') : endAp; }
+  const RANGE = /(\d{1,2}:\d{2})\s*(?:([ap])\.?m\.?)?\s*[-–—]\s*(\d{1,2}:\d{2})\s*([ap])\.?\s*m\.?/i;
+  function timesFromText(text) {
+    const t = String(text || ''); const ex = /Extended time from\s*(\d{1,2}:\d{2})\s*(?:([ap])\.?m\.?)?/i.exec(t);
+    const plain = t.replace(/\(?Extended time from[^)\n]*\)?/ig, '');
+    const m = RANGE.exec(plain); if (!m) return null;
+    const endAp = m[4].toLowerCase(), out = { start: to24(m[1], (m[2] || guessAp(m[1], m[3], endAp)).toLowerCase()), end: to24(m[3], endAp), ext: '' };
+    if (ex) out.ext = to24(ex[1], (ex[2] || guessAp(ex[1], m[3], endAp)).toLowerCase());
+    return out;
+  }
+  function noteFromLabel(text) {
+    const lines = String(text || '').split('\n').map(x => x.trim());
+    const i = lines.findIndex(x => /Extended time/i.test(x));
+    return i < 0 ? '' : lines.slice(i + 1).filter(Boolean).join(' ');
+  }
+  function isoFromMD(md) {
+    const m = /(\d{1,2})\/(\d{1,2})/.exec(md || ''); if (!m) return '';
+    const now = new Date(); let y = now.getFullYear(); const at = yy => new Date(yy, +m[1] - 1, +m[2]);
+    if (at(y) - now < -183 * 864e5) y++; else if (at(y) - now > 183 * 864e5) y--;
+    return `${y}-${String(+m[1]).padStart(2, '0')}-${String(+m[2]).padStart(2, '0')}`;
+  }
+  // Build sessions from an imported Word layout plus the exam rows. Keeps the title from prev.
+  function sessionsFromLayout(layout, rows, prev) {
+    const s = sessionsFromPeriods('', prev && prev.title);
+    const ps = periodsOf(rows || []);
+    const days = [...new Set([...((layout || [])[0] || {}).days || [], ...ps.map(dayOf)])].filter(d => WEEK.includes(d)).sort((a, b) => WEEK.indexOf(a) - WEEK.indexOf(b));
+    days.forEach(day => {
+      const d = { day, date: '', AM: [], PM: [] };
+      ['AM', 'PM'].forEach(h => ['MS', 'HS'].forEach(div => { if ((rows || []).some(r => r.period === day + ' ' + h && parseClass(r.cls).div === div)) d[h].push(div); }));
+      s.days.push(d);
+    });
+    (layout || []).forEach(T => {
+      (T.header || []).forEach((h, j) => { if (!j) return; const day = T.days[j - 1]; const d = s.days.find(x => x.day === day); const m = /(\d{1,2}\/\d{1,2})/.exec(String(h).split('\n')[0]); if (d && m && !d.date) d.date = isoFromMD(m[1]); });
+      if (T.div === 'MS') (T.rows || []).forEach(R => { if (R.type === 'exam' && R.half) { const t = timesFromText(R.label); if (t) s.times['MS ' + R.half] = { ...t, note: noteFromLabel(R.label) }; } });
+      if (T.div === 'HS' && T.half) { const k = 'HS ' + T.half; if (!s.times[k].start) for (const h of T.header || []) { const t = timesFromText(h); if (t) { s.times[k] = { ...t, note: '' }; break; } } }
+    });
+    return s;
+  }
+  // Swap in session dates and times on exam headings (used on imported Word layouts).
+  function sessionText(text, s, div, half) {
+    if (!s) return text;
+    let out = String(text || '');
+    out = out.replace(/\b(Monday|Tuesday|Wednesday|Thursday|Friday)(,\s*\d{1,2}\/\d{1,2})?/g, (all, name) => { const code = Object.keys(FULLDAY).find(k => FULLDAY[k] === name); const d = (s.days || []).find(x => x.day === code); return d && d.date ? dateLabel(d) : all; });
+    const t = (s.times || {})[div + ' ' + half];
+    if (!t || !t.start || !t.end) return out;
+    const lines = timeLines(s, div, half);
+    out = out.replace(/\(?Extended time from[^)\n]*\)?/i, '\u0000');
+    out = out.replace(RANGE, lines[0]);
+    out = out.replace('\u0000', lines[1] || '').replace(/\n\n+$/, '\n');
+    const c = clock(t.end); if (c) out = out.replace(/\(until\s+[^)]*\)/i, `(until ${c.short})`);
+    return out;
+  }
+
+  // ---------- Last year's periods as a starting point ----------
+  // Gives each exam (grade + subject) in rows the period it had in tplRows. Only fills blank periods.
+  function periodsFromTemplate(rows, tplRows, rules) {
+    const cfg = schedConfig(rules), tog = cfg.together;
+    const order = cfg.periods.map(p => p.name);
+    const sessDays = [...new Set(cfg.periods.map(p => p.day))];
+    const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+    const tplDays = [...new Set(tplRows.filter(r => r.period).map(r => dayOf(r.period)))].sort((a, b) => DAYS.indexOf(a) - DAYS.indexOf(b));
+    const shift = tplDays.some(d => !sessDays.includes(d)) && sessDays.length > 0;
+    const dayMap = {}; tplDays.forEach((d, i) => { dayMap[d] = shift ? (sessDays[i] || d) : d; });
+    const mapP = p => { const d = dayOf(p); return (dayMap[d] || d) + ' ' + halfOf(p); };
+    const subj = cls => blockKey(cls, tog).split('|')[2];
+    const byKey = new Map(), byGrade = new Map();
+    const add = (M, k, p) => { if (!M.has(k)) M.set(k, new Map()); const m = M.get(k); m.set(p, (m.get(p) || 0) + 1); };
+    tplRows.filter(r => r.period).forEach(r => {
+      const p = mapP(r.period), pc = parseClass(r.cls);
+      add(byKey, blockKey(r.cls, tog), p);
+      pc.grades.forEach(g => add(byGrade, (pc.div || 'HS') + '|' + g + '|' + subj(r.cls), p));
+    });
+    const best = m => m ? [...m.entries()].sort((a, b) => b[1] - a[1])[0][0] : '';
+    const res = { filledSections: 0, filledExams: [], newExams: [], gone: [], offSession: [], shifted: shift ? tplDays.map(d => d + ' to ' + dayMap[d]).filter(x => !/(\w+) to \1$/.test(x)) : [] };
+    const groups = new Map();
+    rows.forEach(r => { const k = blockKey(r.cls, tog); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); });
+    const usedTpl = new Set();
+    groups.forEach((rs, k) => {
+      if (rs.every(r => r.period)) { usedTpl.add(k); return; }
+      let p = best(byKey.get(k));
+      if (p) usedTpl.add(k);
+      else {
+        const pc = parseClass(rs[0].cls);
+        const ps = [...new Set(pc.grades.map(g => best(byGrade.get((pc.div || 'HS') + '|' + g + '|' + subj(rs[0].cls)))).filter(Boolean))];
+        if (ps.length === 1) p = ps[0];
+      }
+      if (!p) { res.newExams.push(rs[0].cls); return; }
+      const set = rs.find(r => r.period); const use = set ? set.period : p;
+      rs.forEach(r => { if (!r.period) { r.period = use; res.filledSections++; } });
+      res.filledExams.push(rs[0].cls);
+      if (!order.includes(use) && !res.offSession.includes(use)) res.offSession.push(use);
+    });
+    const cur = new Set(rows.map(r => { const pc = parseClass(r.cls); return pc.grades.map(g => (pc.div || 'HS') + '|' + g + '|' + subj(r.cls)); }).flat());
+    tplRows.forEach(r => {
+      const k = blockKey(r.cls, tog); if (usedTpl.has(k) || res.gone.includes(r.cls)) return;
+      const pc = parseClass(r.cls); if (pc.grades.some(g => cur.has((pc.div || 'HS') + '|' + g + '|' + subj(r.cls)))) return;
+      res.gone.push(r.cls);
+    });
+    return res;
+  }
+
+  // ---------- Word-style layout for export ----------
+  const ORD = f => f + (f === '1' ? 'st' : f === '2' ? 'nd' : f === '3' ? 'rd' : 'th');
+  function defaultLayout(state) {
+    const ss = state.rules && state.rules.sessions;
+    const days = ss && ss.days && ss.days.length ? ss.days.map(d => d.day) : [...new Set(periodsOf(state.rows).map(dayOf))];
+    const dObj = day => (ss && ss.days || []).find(x => x.day === day) || { day, date: '' };
+    const heads = days.map(d => dateLabel(dObj(d)));
+    const msLabel = h => { const t = ((ss && ss.times) || {})['MS ' + h] || {}; return [(h === 'AM' ? 'Morning Exams:' : 'Afternoon Exams:'), ...timeLines(ss, 'MS', h), ...(t.note ? ['', t.note] : [])].join('\n'); };
+    const hs = h => ({ div: 'HS', half: h, heading: h === 'AM' ? 'High School Schedule' : '', header: [h === 'AM' ? 'Morning Exams:' : 'Afternoon Exams:', ...days.map(d => [dateLabel(dObj(d)), ...timeLines(ss, 'HS', h)].join('\n'))], days, rows: [...['9', '10', '11', '12'].map(g => ({ type: 'exam', label: g + 'th', grade: g, half: h, cells: [] })), { type: 'gym', label: 'Additional Gym Proctor', half: h, cells: [] }, { type: 'support', label: 'Floaters/Library', half: h, cells: [] }] });
+    return [{ div: 'MS', half: null, heading: 'Middle School Schedule', header: ['', ...heads], days, rows: [{ type: 'exam', label: msLabel('AM'), half: 'AM', cells: [] }, { type: 'exam', label: msLabel('PM'), half: 'PM', cells: [] }] }, hs('AM'), hs('PM')];
+  }
+  function teacherText(r, k) {
+    const tks = people(r.teacher).map(key);
+    const rooms = r.need > 1 && r.rooms.every((x, i) => r.proctors[i] !== undefined) ? r.rooms : [r.rooms[k]];
+    const others = (r.need > 1 ? r.proctors : [r.proctors[k]]).flatMap(names).filter(n => !tks.includes(key(n)));
+    if (r.need > 1) return `${r.teacher} – ${r.rooms.map((x, i) => (x || 'FIND ROOM') + (names(r.proctors[i]).filter(n => !tks.includes(key(n))).length ? ' (' + names(r.proctors[i]).filter(n => !tks.includes(key(n))).join(', ') + ')' : '')).join(' and ')}`;
+    const rm = rooms.filter(Boolean).map(x => /^gym$/i.test(x) ? 'Gym' : x).join(' and ') || 'FIND ROOM';
+    return `${r.teacher} – ${rm}${others.length ? ' (' + [...new Set(others)].join(', ') + ')' : ''}`;
+  }
+  function examCell(state, P, div, grade) {
+    const rows = state.rows.filter(r => r.period === P && parseClass(r.cls).div === div && (!grade || parseClass(r.cls).grades.includes(+grade)));
+    const order = []; rows.forEach(r => { if (!order.includes(r.cls)) order.push(r.cls); });
+    if (div === 'MS') order.sort((a, b) => Math.min(...parseClass(a).grades) - Math.min(...parseClass(b).grades));
+    const lines = [];
+    order.forEach((c, i) => {
+      if (i) lines.push({ t: '' });
+      const pc = parseClass(c);
+      const subj = c.replace(/^(MS|HS)\s+/, '').replace(/^\d{1,2}(st|nd|rd|th)(\/\d{1,2}(st|nd|rd|th))?\s*/, '');
+      lines.push({ t: div === 'MS' ? `${pc.grades.join('/')}th: ${subj}` : subj, u: true });
+      rows.filter(r => r.cls === c).forEach(r => lines.push({ t: teacherText(r, 0) }));
+    });
+    return lines;
+  }
+  function supportLines(state, P) {
+    const sl = (state.slots || []).filter(s => s.period === P && s.name && s.kind !== 'room' && s.kind !== 'gym');
+    const groups = new Map();
+    sl.forEach(s => {
+      let lab;
+      if (s.kind === 'float') { const f = (s.floors && s.floors[0]) || (s.label.match(/\d/) || [])[0]; lab = f ? ORD(f) + ' floor' : 'Floaters'; }
+      else if (s.kind === 'library') lab = /extra/i.test(s.label) ? s.label : 'Library';
+      else lab = /library/i.test(s.label) ? 'Library help' : (s.floors && s.floors[0] ? ORD(s.floors[0]) + ' floor' : 'Extra floaters');
+      if (!groups.has(lab)) groups.set(lab, []); if (!groups.get(lab).includes(s.name)) groups.get(lab).push(s.name);
+    });
+    const rank = l => /^\d/.test(l) ? +l[0] : /^floaters/i.test(l) ? 6 : /^extra/i.test(l) ? 7 : /library help/i.test(l) ? 9 : 8;
+    return [...groups.entries()].sort((a, b) => rank(a[0]) - rank(b[0])).map(([l, ns]) => ({ t: `${l} – ${ns.join(', ')}` }));
+  }
+  function wordLayout(state) {
+    const ss = state.rules && state.rules.sessions;
+    const lay = (state.layout && state.layout.length) ? state.layout : defaultLayout(state);
+    const periods = periodsOf(state.rows);
+    const hasHS = P => state.rows.some(r => r.period === P && parseClass(r.cls).div === 'HS');
+    return lay.map(L => {
+      const days = L.days;
+      const colMerge = days.map(d => L.div === 'HS' && !!L.half && !hasHS(d + ' ' + L.half));
+      const noteText = d => { const P = d + ' ' + L.half; const note = (state.notes || []).find(n => n.period === P); const lib = (state.slots || []).filter(s => s.period === P && s.name && s.kind === 'library').map(s => s.name); return note ? note.text.replace(/\n\s*\n(\s*\n)+/g, '\n\n').replace(/Library Coverage:.*$/im, lib.length ? 'Library Coverage: ' + lib.join(', ') : 'Library Coverage:') : dateLabel((ss && ss.days || []).find(x => x.day === d) || { day: d }) + '\n\nNo exams scheduled.' + (lib.length ? '\nLibrary Coverage: ' + lib.join(', ') : ''); };
+      const rows = L.rows.map(R => {
+        const cells = days.map((d, j) => {
+          if (colMerge[j]) return { merge: true, lines: [] };
+          const P = R.half ? d + ' ' + R.half : null;
+          const orig = String((R.cells || [])[j + 1] || '');
+          if (R.type === 'exam' && P) {
+            if (L.div === 'HS' && !hasHS(P)) {
+              const note = (state.notes || []).find(n => n.period === P);
+              const lib = (state.slots || []).filter(s => s.period === P && s.name && s.kind === 'library').map(s => s.name);
+              const txt = note ? note.text.replace(/Library Coverage:.*$/im, lib.length ? 'Library Coverage: ' + lib.join(', ') : 'Library Coverage:') : (periods.includes(P) ? '' : 'No exams scheduled.');
+              return { merge: true, lines: txt.split('\n').map(t => ({ t })) };
+            }
+            const lines = examCell(state, P, L.div, R.grade);
+            if (L.div === 'MS' && !hasHS(P) && periods.includes(P)) { const sl = supportLines(state, P).filter(x => !/^library/i.test(x.t)); if (sl.length) { lines.push({ t: '' }); sl.forEach(x => lines.push(x)); } }
+            return { lines };
+          }
+          if ((R.type === 'gym' || R.type === 'support') && P) {
+            if (L.div === 'HS' && !hasHS(P)) return { merge: true, lines: [] };
+            if (R.type === 'gym') return { lines: [{ t: (state.slots || []).filter(s => s.period === P && s.kind === 'gym' && s.name).map(s => s.name).join(', ') }] };
+            return { lines: supportLines(state, P) };
+          }
+          return { lines: orig.split('\n').map(t => ({ t, hl: /students (must|will)/i.test(t) })) };
+        });
+        return { type: R.type, label: R.type === 'exam' && L.div === 'MS' && R.half ? sessionText(R.label, ss, 'MS', R.half) : R.label, cells };
+      });
+      const header = L.header.slice(0, days.length + 1).map((h, i) => sessionText(i && colMerge[i - 1] ? noteText(days[i - 1]) : h, ss, L.div, i && colMerge[i - 1] ? null : L.half));
+      return { div: L.div, heading: L.heading, header, colMerge, rows };
+    });
+  }
+
+  function floorOf(name) { const m = String(name).match(/^(\d)\d{2}[a-z]?$/i); return m ? m[1] : ''; }
+  function importRooms(text) {
+    const raw = parseCSV(text);
+    const hi = raw.slice(0, 10).findIndex(a => a.some(v => /^\s*(cap|capacity|seats|max)/i.test(v)));
+    if (hi < 0) throw new Error('This file needs a Capacity column (CAP, Capacity or Seats).');
+    const H = raw[hi].map(v => v.trim());
+    const ci = H.findIndex(v => /^(cap|capacity|seats|max)/i.test(v));
+    const fi = H.findIndex(v => /floor/i.test(v));
+    const data = raw.slice(hi + 1).filter(a => num(a[ci]) != null);
+    let ri = H.findIndex(v => /^room$|room|space|location/i.test(v));
+    for (let j = 0; ri < 0 && j < H.length; j++) if (j !== ci && j !== fi && data.filter(a => (a[j] || '').trim()).length >= data.length * 0.8) ri = j;
+    if (ri < 0) throw new Error('Could not find the room names. Put them in a column next to Capacity.');
+    const out = data.map(a => { const name = clean(a[ri]); return { name, cap: num(a[ci]) || 0, floor: fi >= 0 && a[fi] ? ((String(a[fi]).match(/\d+/) || [a[fi]])[0]) : floorOf(name) }; }).filter(r => r.name);
+    if (!out.length) throw new Error('No rooms found.');
+    return out;
+  }
+  function importRoster(text, examRows) {
+    const { head, rows } = table(text);
+    const cL = col(head, [/^last/i, /last name|surname/i]);
+    const cF = col(head, [/^first/i, /first name|given/i]);
+    const cN = col(head, [/^name$/i, /full name/i, /name|person|staff|proctor/i]);
+    let list;
+    if (cL) list = rows.filter(r => r[cL]).map(r => ({ last: r[cL].trim(), full: (r[cL] + ' ' + (cF ? r[cF] : '')).trim() }));
+    else if (cN) {
+      const raw = rows.map(r => r[cN]).filter(Boolean).map(s => s.trim());
+      const tk = new Set((examRows || []).flatMap(r => people(r.teacher)).map(key));
+      let firstHits = 0, lastHits = 0;
+      raw.forEach(s => { const w = s.replace(',', ' ').split(/\s+/); if (tk.has(key(w[0]))) firstHits++; if (tk.has(key(w[w.length - 1]))) lastHits++; });
+      const lastFirst = firstHits >= lastHits;
+      list = raw.map(s => { if (s.includes(',')) return { last: s.split(',')[0].trim(), full: s }; const w = s.split(/\s+/); return { last: lastFirst ? w[0] : w[w.length - 1], full: s }; });
+    } else throw new Error('This file needs a Name column, or Last name and First name columns. Columns found: ' + head.join(', '));
+    return uniqueRoster(list);
+  }
+  // People are matched by p.last, so each one must be different. Two Smiths become
+  // Smith A and Smith B, with as many letters of the first name as it takes.
+  function uniqueRoster(list) {
+    const plain = p => p.shared || p.last;
+    const firstOf = p => { const k = key(plain(p)); const w = String(p.full || '').split(/[\s,]+/).filter(Boolean); const i = w.findIndex(x => key(x) === k); const rest = i >= 0 ? w.filter((_, j) => j !== i).join(' ') : String(p.full || '').replace(plain(p), '').replace(/^[\s,]+/, ''); return rest.trim(); };
+    const groups = new Map(); list.forEach(p => { const k = key(plain(p)); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(p); });
+    groups.forEach(g => {
+      if (g.length < 2) return;
+      const firsts = g.map(firstOf);
+      g.forEach((p, i) => {
+        p.shared = plain(p);
+        const f = firsts[i]; let n = 1;
+        const clash = m => firsts.some((o, j) => j !== i && key(o.slice(0, m)) === key(f.slice(0, m)));
+        while (n < f.length && clash(n)) n++;
+        p.last = f ? p.shared + ' ' + f.slice(0, n).trim() : p.shared;
+      });
+    });
+    return list;
+  }
+  // Names that can't be tied to one person.
+  function nameProblems(state, rules) {
+    const out = [], roster = state.roster || [], seen = new Map(), shared = new Map();
+    roster.forEach(p => { const k = key(p.last); seen.set(k, (seen.get(k) || 0) + 1); if (p.shared) { const b = key(p.shared); if (!shared.has(b)) shared.set(b, { name: p.shared, as: [] }); shared.get(b).as.push(p.last); } });
+    const twice = new Set();
+    roster.forEach(p => { const k = key(p.last); if (seen.get(k) > 1 && !twice.has(k)) { twice.add(k); out.push(`${p.last} is on the roster ${seen.get(k)} times. Remove the extra row, or add different first names`); } });
+    const used = (names, where) => shared.forEach((v, b) => { if (!twice.has(b) && !seen.has(b) && names.some(n => key(n) === b)) out.push(`${where} has "${v.name}", but the roster has ${v.as.join(' and ')}. Use one of those`); });
+    used((state.rows || []).flatMap(r => people(r.teacher)), 'The class list');
+    used((state.rows || []).flatMap(r => (r.proctors || []).flatMap(names)).concat((state.slots || []).map(s => s.name)), 'The proctor list');
+    used(String(rules.notes || '').split('\n').map(l => l.split(':')[0]), 'Proctor notes');
+    used(Object.values(parseNotes(rules.notes)).map(n => n.pair).filter(Boolean), 'A pair note');
+    used(parseDuties(rules.duties).flatMap(d => d.names), 'Other duties');
+    return out;
+  }
+
+  const listSet = s => new Set(String(s || '').split(/[,\n]/).map(norm).filter(Boolean));
+  const listMap = s => { const m = {}; String(s || '').split(/[,\n]/).forEach(p => { const i = p.lastIndexOf(':'); if (i > 0) { const v = num(p.slice(i + 1)); if (v != null) m[norm(p.slice(0, i))] = v; } }); return m; };
+
+  function lineRules(txt) {
+    return String(txt || '').split('\n').map(l => l.split('|').map(x => x.trim())).filter(a => a.length >= 2 && a[0]);
+  }
+  const periodHit = (spec, P) => String(spec).split(',').map(x => x.trim()).filter(Boolean).some(x => normPeriod(x).toLowerCase() === String(P).toLowerCase() || (x.split(/\s+/).every(t => [dayOf(P).toLowerCase(), halfOf(P).toLowerCase()].includes(t.toLowerCase()))));
+  function gymExtras(rules, P) { return lineRules(rules.gymExtraClasses).filter(a => periodHit(a[0], P)).map(a => ({ cls: a[1], who: (a[2] || '').split(',').map(key).filter(Boolean) })); }
+  function blocked(rules, P) { const m = new Map(); lineRules(rules.blockedRooms).filter(a => periodHit(a[0], P)).forEach(a => String(a[1] || '').split(/[,\s]+/).map(norm).filter(Boolean).forEach(k => m.set(k, a[2] || 'blocked'))); return m; }
+  function roomModel(rooms, rules) {
+    const never = listSet(rules.never), small = listMap(rules.small), capo = listMap(rules.capOverride), share = listSet(rules.shareRooms);
+    const last = new Set(String(rules.lastFloors || '').split(/[,\s]+/).filter(Boolean));
+    const gk = norm(rules.gymRoom || 'Gym');
+    const M = new Map();
+    rooms.forEach(r => { const k = norm(r.name); M.set(k, { k, name: r.name, cap: capo[k] != null ? capo[k] : r.cap, floor: String(r.floor || floorOf(r.name) || ''), small: small[k], never: never.has(k), share: share.has(k), last: last.has(String(r.floor || floorOf(r.name))), gym: k === gk, group: null }); });
+    if (!M.has(gk)) M.set(gk, { k: gk, name: rules.gymRoom || 'Gym', cap: capo[gk] != null ? capo[gk] : 0, floor: 'Gym', never: false, share: false, last: false, gym: true, group: null });
+    else { const g = M.get(gk); g.gym = true; g.floor = 'Gym'; }
+    const groups = String(rules.groups || '').split('\n').map(l => l.split(/[\s,/]+/).map(norm).filter(k => k && M.has(k))).filter(g => g.length > 1);
+    groups.forEach((g, i) => g.forEach(k => { M.get(k).group = i; }));
+    return { M, groups, gk };
+  }
+  const fits = (rm, n) => rm && !rm.never && !rm.gym && rm.cap >= n && (rm.small == null || n <= rm.small);
+
+  function fixArrays(r) {
+    r.need = Math.max(1, Math.min(6, +r.need || 1));
+    ['rooms', 'proctors'].forEach(a => { r[a] = (r[a] || []).slice(0, r.need); while (r[a].length < r.need) r[a].push(''); });
+    ['lockR', 'lockP'].forEach(a => { r[a] = (r[a] || []).slice(0, r.need); while (r[a].length < r.need) r[a].push(false); });
+  }
+  const split = (n, m, k) => n == null ? 0 : Math.floor(n / m) + (k < n % m ? 1 : 0);
+  function placements(rows) { const out = []; rows.forEach(r => { fixArrays(r); for (let k = 0; k < r.need; k++) out.push({ r, k, id: r.id + '#' + k, n: split(r.n, r.need, k), room: r.rooms[k], tk: key(base(r.teacher)) }); }); return out; }
+
+  function assignRooms(state, rules) {
+    const { M, groups, gk } = roomModel(state.rooms, rules);
+    const gymEx = new Set(String(rules.gymExclude || '').split(/[,\n]/).map(key).filter(Boolean));
+    const log = [];
+    for (const P of periodsOf(state.rows)) {
+      const rows = state.rows.filter(r => r.period === P);
+      const pls = placements(rows);
+      const occ = new Set();
+      pls.forEach(p => { if (p.r.lockR[p.k] && p.room) { const k = norm(p.room); if (k !== gk && !(M.get(k) || {}).share) occ.add(k); } });
+      blocked(rules, P).forEach((_, k) => occ.add(k));
+      const gx = gymExtras(rules, P);
+      const shareUsed = new Set(pls.filter(p => p.r.lockR[p.k] && p.room && (M.get(norm(p.room)) || {}).share).map(p => norm(p.room)));
+      shareUsed.forEach(k => occ.add(k));
+      const gymCls = (rules.gymExams || {})[P];
+      const free = [];
+      pls.forEach(p => {
+        if (p.r.lockR[p.k] && p.room) return;
+        if ((gymCls && p.r.cls === gymCls && !gymEx.has(p.tk)) || gx.some(g => g.cls.toLowerCase() === p.r.cls.toLowerCase() && (!g.who.length || g.who.includes(p.tk)))) { p.r.rooms[p.k] = M.get(gk).name; return; }
+        p.r.rooms[p.k] = ''; free.push(p);
+      });
+      const byT = new Map(); free.forEach(p => { if (!byT.has(p.tk)) byT.set(p.tk, []); byT.get(p.tk).push(p); });
+      const all = [...M.values()].filter(rm => !rm.never && !rm.gym);
+      const units = [...byT.values()].map(ps => {
+        const sizes = ps.map(p => p.n).sort((a, b) => b - a);
+        const mains = new Set(ps.map(p => norm(p.r.main)).filter(Boolean));
+        const mf = [...mains].map(k => (M.get(k) || {}).floor).find(Boolean);
+        const cost = (rm, n) => { let c = 0.5 * (rm.cap - n); if (rm.share) c += 10; if (rm.last) c += 60; if (mains.has(rm.k)) c -= 25; else if (mf && rm.floor && !isNaN(mf) && !isNaN(rm.floor)) c += 4 * Math.abs(mf - rm.floor); return c; };
+        let cands = [];
+        if (ps.length === 1) cands = all.filter(rm => fits(rm, sizes[0])).map(rm => ({ rooms: [rm.k], cost: cost(rm, sizes[0]) }));
+        else {
+          const kk = ps.length, tot = sizes.reduce((a, b) => a + b, 0);
+          const tryCombo = (rks, pen) => { const rs = rks.map(k => M.get(k)).sort((a, b) => b.cap - a.cap); if (!rs.every((rm, i) => fits(rm, sizes[i]))) return; cands.push({ rooms: rs.map(rm => rm.k), cost: rs.reduce((s, rm, i) => s + cost(rm, sizes[i]), 0) + pen }); };
+          const combos = (arr, k, start = 0, cur = [], out = []) => { if (cur.length === k) { out.push(cur.slice()); return out; } for (let i = start; i < arr.length; i++) { cur.push(arr[i]); combos(arr, k, i + 1, cur, out); cur.pop(); } return out; };
+          groups.forEach(g => { const ok = g.filter(k => !M.get(k).never && !M.get(k).gym); if (ok.length >= kk) combos(ok, kk).forEach(c => tryCombo(c, 0)); });
+          all.filter(rm => rm.share && rm.cap >= tot && (rm.small == null || tot <= rm.small)).forEach(rm => cands.push({ rooms: Array(kk).fill(rm.k), cost: cost(rm, tot) + 2, shared: true }));
+          const floors = [...new Set(all.map(rm => rm.floor))];
+          floors.forEach(f => { const top = all.filter(rm => rm.floor === f && fits(rm, sizes[kk - 1])).sort((a, b) => cost(a, sizes[0]) - cost(b, sizes[0])).slice(0, 7); combos(top.map(rm => rm.k), kk).forEach(c => tryCombo(c, 30)); });
+        }
+        const seen = new Set();
+        cands = cands.sort((a, b) => a.cost - b.cost).filter(c => { const s = c.rooms.join('|'); if (seen.has(s)) return false; seen.add(s); return true; }).slice(0, ps.length === 1 ? 80 : 60);
+        return { ps, sizes, cands, tot: sizes.reduce((a, b) => a + b, 0), choice: null };
+      }).sort((a, b) => (a.cands.length - b.cands.length) || (b.ps.length - a.ps.length) || (b.tot - a.tot));
+      let nodes = 0;
+      units.forEach(u => u.cands.forEach(c => { c.ks = [...new Set(c.rooms)]; }));
+      const okC = c => c.ks.every(k => !occ.has(k));
+      const dfs = left => {
+        if (!left.length) return true;
+        if (++nodes > LIMIT) return false;
+        let bi = -1, bn = 1e9;
+        for (let i = 0; i < left.length; i++) { let n = 0; for (const c of left[i].cands) if (okC(c)) n++; if (n < bn) { bn = n; bi = i; if (!n) return false; } }
+        const u = left[bi], rest = left.filter((_, i) => i !== bi);
+        for (const c of u.cands) {
+          if (!okC(c)) continue;
+          c.ks.forEach(k => occ.add(k)); u.choice = c;
+          if (dfs(rest)) return true;
+          c.ks.forEach(k => occ.delete(k));
+        }
+        u.choice = null; return false;
+      };
+      const ok = dfs(units.slice());
+      if (!ok) {
+        units.forEach(u => { if (u.choice) [...new Set(u.choice.rooms)].forEach(k => occ.delete(k)); u.choice = null; });
+        units.forEach(u => {
+          const c = u.cands.find(c => [...new Set(c.rooms)].every(k => !occ.has(k)));
+          if (c) { u.choice = c; [...new Set(c.rooms)].forEach(k => occ.add(k)); return; }
+          u.loose = u.ps.map((p, i) => { const rm = all.filter(rm => fits(rm, p.n) && !occ.has(rm.k)).sort((a, b) => a.cap - b.cap)[0]; if (rm) { occ.add(rm.k); return rm.k; } return ''; });
+        });
+      }
+      let unplaced = 0;
+      units.forEach(u => {
+        const ps = u.ps.slice().sort((a, b) => b.n - a.n);
+        if (u.choice) ps.forEach((p, i) => { p.r.rooms[p.k] = M.get(u.choice.rooms[i]).name; });
+        else ps.forEach((p, i) => { const k = (u.loose || [])[i]; p.r.rooms[p.k] = k ? M.get(k).name : ''; if (!k) unplaced++; });
+      });
+      log.push({ period: P, ok, nodes, unplaced, loose: units.filter(u => u.loose).length });
+    }
+    return log;
+  }
+
+  function checkRooms(state, rules) {
+    const { M, gk } = roomModel(state.rooms, rules);
+    const issues = []; const add = (sev, P, msg) => issues.push({ sev, period: P, msg });
+    const groupOf = k => (M.get(k) || {}).group;
+    const periods = periodsOf(state.rows);
+    for (const P of periods) {
+      const pls = placements(state.rows.filter(r => r.period === P));
+      const byRoom = new Map(), byT = new Map(), byGrade = new Map();
+      pls.forEach(p => {
+        const label = p.r.teacher + (p.r.need > 1 ? ' (part ' + (p.k + 1) + ')' : '');
+        if (p.r.n == null && p.k === 0) add('warn', P, `${p.r.cls}, ${p.r.teacher}: no student count`);
+        if (!p.room) { add('error', P, `${p.r.cls}, ${label}: no room`); return; }
+        const k = norm(p.room);
+        if (!byRoom.has(k)) byRoom.set(k, []); byRoom.get(k).push(p);
+        if (!byT.has(p.tk)) byT.set(p.tk, new Set()); byT.get(p.tk).add(k);
+      });
+      const tg = schedConfig(rules).together;
+      state.rows.filter(r => r.period === P).forEach(r => { const pc = parseClass(r.cls); const bk = blockKey(r.cls, tg); pc.grades.forEach(g => { if (!byGrade.has(g)) byGrade.set(g, new Map()); byGrade.get(g).set(bk, r.cls); }); });
+      byGrade.forEach((m, g) => { if (m.size > 1) add('error', P, `Grade ${g} has ${m.size} exams this period: ${[...m.values()].join(', ')}`); });
+      byRoom.forEach((ps, k) => {
+        const rm = M.get(k); const name = ps[0].room; const tot = ps.reduce((s, p) => s + p.n, 0);
+        if (!rm) { add('warn', P, `Room ${name} isn't in the room chart`); return; }
+        if (rm.never) add('error', P, `Room ${name} isn't a testing room (${ps.map(p => p.r.teacher).join(', ')})`);
+        const bl = blocked(rules, P).get(k); if (bl) add('warn', P, `Room ${name} is marked busy this period (${bl})`);
+        if (rm.gym && !rm.cap) add('error', P, `${name} has no capacity. Add it to the room chart or Capacity changes`);
+        else if (tot > rm.cap) add('error', P, `Room ${name} is over capacity: ${tot} students, capacity ${rm.cap}`);
+        if (rm.small != null && ps.some(p => p.n > rm.small)) add('error', P, `Room ${name} is for classes of ${rm.small} or fewer, but holds ${Math.max(...ps.map(p => p.n))}`);
+        if (rm.last) add('info', P, `Room ${name} is on floor ${rm.floor} (last resort)`);
+        if (rm.gym) {
+          const cl = [...new Set(ps.map(p => p.r.cls))];
+          cl.forEach(c => { const pc = parseClass(c); if (pc.div === 'MS' || pc.grades.some(g => g < 10)) add('error', P, `Gym holds ${c}, but the gym is for grades 10 to 12`); if (pc.lang) add('error', P, `Gym holds ${c}, but Language exams can't use the gym`); });
+          if (cl.length > 1) add(gymExtras(rules, P).length ? 'info' : 'warn', P, `Gym holds more than one exam: ${cl.join(', ')}`);
+          return;
+        }
+        const ts = [...new Set(ps.map(p => p.tk))];
+        if (ts.length > 1) {
+          const cls = new Set(ps.map(p => p.r.cls));
+          if (cls.size > 1) add('error', P, `Room ${name} holds different exams: ${ps.map(p => p.r.teacher + ' (' + p.r.cls + ')').join(', ')}`);
+          else add('warn', P, `Room ${name} is shared by ${ps.map(p => p.r.teacher).join(' and ')}. It needs a second proctor`);
+        } else if (ps.length > 1 && !rm.share) add('warn', P, `Room ${name} holds ${ps.length} sections of ${ps[0].r.teacher.replace(/\s.*/, '')} but isn't a shared-section room`);
+      });
+      byT.forEach((ks, tk) => {
+        const rs = [...ks].filter(k => k !== gk); if (rs.length < 2) return;
+        const gs = new Set(rs.map(groupOf));
+        const who = pls.find(p => p.tk === tk).r.teacher.replace(/\s\d.*/, '');
+        if (gs.size > 1 || gs.has(null) || gs.has(undefined)) {
+          const fl = new Set(rs.map(k => (M.get(k) || {}).floor));
+          add(fl.size > 1 ? 'error' : 'warn', P, `${who}'s sections are in rooms ${rs.map(k => (M.get(k) || { name: k }).name).join(', ')}, ${fl.size > 1 ? 'on different floors' : 'not in one across-the-hall group'}`);
+        }
+      });
+      const tx = new Map();
+      state.rows.filter(r => r.period === P).forEach(r => people(r.teacher).forEach(t => { const k = key(t); if (!tx.has(k)) tx.set(k, { t, cls: new Set() }); tx.get(k).cls.add(r.cls); }));
+      tx.forEach(v => { if (v.cls.size > 1) add('error', P, `${v.t} is on ${v.cls.size} exams at once: ${[...v.cls].join(', ')}`); });
+    }
+    const days = [...new Set(periods.map(dayOf))];
+    days.forEach(d => {
+      const tx = new Map();
+      state.rows.filter(r => dayOf(r.period) === d).forEach(r => people(r.teacher).forEach(t => { const k = key(t); if (!tx.has(k)) tx.set(k, { t, ex: new Map() }); tx.get(k).ex.set(r.period + '|' + r.cls, r.cls); }));
+      tx.forEach(v => { if (v.ex.size >= 3) { const eng = [...v.ex.values()].some(c => parseClass(c).eng); add(eng ? 'error' : 'warn', d, `${v.t} has ${v.ex.size} exams on ${d}${eng ? ', including English' : ''}`); } });
+    });
+    [...new Set(state.rows.map(r => r.cls))].forEach(c => { if (!parseClass(c).grades.length) add('warn', 'All', `${c}: no grade found in the class name, so the whole-grade and one-exam-per-grade checks skip it. Name it like "HS 9th Science"`); });
+    const order = { error: 0, warn: 1, info: 2 };
+    return issues.sort((a, b) => order[a.sev] - order[b.sev]);
+  }
+
+
+  function schedConfig(rules) {
+    const periods = String(rules.periods || '').split('\n').map(l => { const i = l.indexOf(':'); const name = (i < 0 ? l : l.slice(0, i)).trim(); const divs = i < 0 ? ['MS', 'HS'] : l.slice(i + 1).split(/[,\s]+/).map(s => s.trim().toUpperCase()).filter(Boolean); return name ? { name, divs, day: dayOf(name), half: halfOf(name) } : null; }).filter(Boolean);
+    const days = [...new Set(periods.map(p => p.day))];
+    const together = [], pins = [], nots = [], maxes = [], bad = [];
+    String(rules.schedRules || '').split('\n').map(s => s.trim()).filter(Boolean).forEach(l => {
+      let m;
+      if ((m = l.match(/^together\s*:?\s*(.+)$/i))) together.push(m[1].split(',').map(s => s.trim().toLowerCase()).filter(Boolean));
+      else if ((m = l.match(/^teacher\s+max\s+(\d+)\s*(.*?)\s*(?:per\s+day|a\s+day|on\s+(.+))$/i))) maxes.push({ n: +m[1], subj: m[2].replace(/^exams?$/i, '').trim().toLowerCase(), when: m[3] ? m[3].trim().toLowerCase() : null, line: l });
+      else if ((m = l.match(/^(?:must\s+)?(.+?)\s+in\s+(.+)$/i))) pins.push({ x: m[1].trim(), w: m[2].trim(), line: l });
+      else if ((m = l.match(/^(must\s+)?(.+?)\s+not\s+(?:on\s+|in\s+)?(.+)$/i))) nots.push({ must: !!m[1], x: m[2].trim(), w: m[3].trim(), line: l });
+      else bad.push(l);
+    });
+    return { periods, days, together, pins, nots, maxes, bad };
+  }
+  function matchW(w, p, cfg) {
+    w = String(w).toLowerCase().trim();
+    if (w === 'last day') return p.day === cfg.days[cfg.days.length - 1];
+    if (w === 'first day') return p.day === cfg.days[0];
+    if (p.name.toLowerCase() === w) return true;
+    const toks = [p.day.toLowerCase(), p.half.toLowerCase(), ...p.name.toLowerCase().split(/\s+/)];
+    return w.split(/\s+/).every(t => toks.includes(t));
+  }
+  const matchDay = (w, day, cfg) => { w = String(w).toLowerCase(); if (w === 'last day') return day === cfg.days[cfg.days.length - 1]; if (w === 'first day') return day === cfg.days[0]; return w.split(/\s+/).includes(day.toLowerCase()); };
+  const subjOf = cls => String(cls).replace(/\b(MS|HS)\b/g, '').replace(/\d{1,2}(st|nd|rd|th)/gi, '').replace(/^[\s\/]+/, '').trim().toLowerCase();
+  function blockKey(cls, together) { const pc = parseClass(cls); const s = subjOf(cls); const g = (together || []).findIndex(grp => grp.some(t => s.includes(t))); return pc.div + '|' + pc.grades.join('/') + '|' + (g >= 0 ? 'T' + g : s); }
+  function schedBlocks(rows, cfg) {
+    const M = new Map();
+    rows.forEach(r => {
+      const k = blockKey(r.cls, cfg.together); const pc = parseClass(r.cls);
+      if (!M.has(k)) M.set(k, { k, classes: new Set(), teachers: new Set(), grades: new Set(), div: pc.div || 'HS', eng: false, draft: {}, n: 0 });
+      const b = M.get(k); b.classes.add(r.cls); b.n += r.n || 0;
+      people(r.teacher).forEach(t => b.teachers.add(key(t)));
+      pc.grades.forEach(g => b.grades.add(g)); if (pc.eng) b.eng = true;
+      if (r.period) b.draft[r.period] = (b.draft[r.period] || 0) + 1;
+    });
+    return [...M.values()].map(b => ({ ...b, classes: [...b.classes], teachers: [...b.teachers], grades: [...b.grades], draftP: (Object.entries(b.draft).sort((a, c) => c[1] - a[1])[0] || [''])[0], label: [...b.classes].join(' + ') }));
+  }
+  function buildSchedule(state, rules, K) {
+    K = K || 3;
+    const cfg = schedConfig(rules), P = cfg.periods;
+    if (!P.length) return { error: 'Add the exam periods on the Rules step first.' };
+    if (!state.rows.length) return { error: 'Load exam sections first.' };
+    const B = schedBlocks(state.rows, cfg);
+    const over = [];
+    const gk = new Map(); B.forEach(b => b.grades.forEach(g => { const k = b.div + ' ' + g; if (!gk.has(k)) gk.set(k, []); gk.get(k).push(b.label); }));
+    gk.forEach((labels, k) => { const div = k.split(' ')[0], n = P.filter(p => p.divs.includes(div)).length; if (labels.length > n) over.push(`${ORD(k.split(' ')[1])} grade (${div}) has ${labels.length} exams but only ${n} ${div} sessions: ${labels.join(', ')}`); });
+    if (over.length) return { error: 'No schedule can fit. ' + over.join('. ') + '. Add a session on the Rules step, or combine exams with a together rule.', notes: [] };
+    const tn = new Map(); state.rows.forEach(r => people(r.teacher).forEach(t => tn.set(key(t), t)));
+    const notes = [];
+    if (cfg.bad.length) notes.push('Rules I could not read: ' + cfg.bad.join('; '));
+    B.forEach(b => {
+      b.dom = P.map((p, i) => i).filter(i => P[i].divs.includes(b.div));
+      b.soft = P.map(() => 0); b.why = P.map(() => []);
+      cfg.pins.forEach(pn => { if (b.label.toLowerCase().includes(pn.x.toLowerCase())) b.dom = b.dom.filter(i => matchW(pn.w, P[i], cfg)); });
+      cfg.nots.forEach(n => {
+        const xk = key(n.x);
+        if (tn.has(xk)) { if (b.teachers.includes(xk)) b.dom = b.dom.filter(i => !matchW(n.w, P[i], cfg)); return; }
+        if (!b.label.toLowerCase().includes(n.x.toLowerCase())) return;
+        P.forEach((p, i) => { if (!matchW(n.w, p, cfg)) return; if (n.must) b.dom = b.dom.filter(j => j !== i); else { b.soft[i] += 30; b.why[i].push(n.line); } });
+      });
+      b.draftI = P.findIndex(p => p.name === b.draftP);
+      if (b.draftP && b.draftI < 0) notes.push(`${b.label} has draft period "${b.draftP}", which isn't in the period list, so it was treated as unscheduled`);
+      b.dom.forEach(i => { if (b.draftI >= 0 && i !== b.draftI) b.soft[i] += 5; });
+    });
+    const tday = (exs, day) => {
+      let c = 0;
+      cfg.maxes.forEach(m => { if (m.when && !matchDay(m.when, day, cfg)) return; const cnt = m.subj ? exs.filter(b => b.label.toLowerCase().includes(m.subj)).length : exs.length; if (cnt > m.n) c += 25 * (cnt - m.n); });
+      if (exs.length >= 3 && exs.some(b => b.eng)) c += 100;
+      return c;
+    };
+    const empty = B.filter(b => !b.dom.length);
+    if (empty.length) return { error: 'These exams have no period left after the must-rules: ' + empty.map(b => b.label).join(', ') + '.', notes };
+    const a = B.map(() => -1), gAt = P.map(() => new Set()), tAt = P.map(() => new Set()), td = new Map();
+    const okAt = (b, i) => b.grades.every(g => !gAt[i].has(b.div + g)) && b.teachers.every(t => !tAt[i].has(t));
+    const place = (b, i, on) => {
+      b.grades.forEach(g => on ? gAt[i].add(b.div + g) : gAt[i].delete(b.div + g));
+      b.teachers.forEach(t => { on ? tAt[i].add(t) : tAt[i].delete(t); const k = t + '|' + P[i].day; const l = td.get(k) || []; if (on) l.push(b); else l.splice(l.indexOf(b), 1); td.set(k, l); });
+    };
+    const delta = (b, i) => { let d = b.soft[i]; b.teachers.forEach(t => { const cur = td.get(t + '|' + P[i].day) || []; d += tday([...cur, b], P[i].day) - tday(cur, P[i].day); }); return d; };
+    const sols = []; let nodes = 0; const LIM = 300000;
+    const worst = () => sols.length < K ? Infinity : sols[K - 1].cost;
+    const dfs = cost => {
+      if (++nodes > LIM) return;
+      let bi = -1, bn = 1e9;
+      for (let j = 0; j < B.length; j++) { if (a[j] >= 0) continue; let n = 0; for (const i of B[j].dom) if (okAt(B[j], i)) n++; if (n < bn) { bn = n; bi = j; if (!n) return; } }
+      if (bi < 0) { sols.push({ cost, a: a.slice() }); sols.sort((x, y) => x.cost - y.cost); if (sols.length > K) sols.pop(); return; }
+      const b = B[bi];
+      const opts = b.dom.filter(i => okAt(b, i)).map(i => ({ i, d: delta(b, i) })).sort((x, y) => x.d - y.d || (x.i === b.draftI ? -1 : y.i === b.draftI ? 1 : 0));
+      for (const o of opts) { if (cost + o.d >= worst()) break; a[bi] = o.i; place(b, o.i, true); dfs(cost + o.d); place(b, o.i, false); a[bi] = -1; if (nodes > LIM) return; }
+    };
+    dfs(0);
+    const explain = s => {
+      const moves = [], added = [], soft = [], heavy = [];
+      B.forEach((b, j) => { const i = s.a[j]; if (b.draftI >= 0 && i !== b.draftI) moves.push({ label: b.label, from: P[b.draftI].name, to: P[i].name }); if (b.draftI < 0) added.push({ label: b.label, to: P[i].name }); b.why[i].forEach(w => soft.push(`${b.label} in ${P[i].name} (rule: ${w})`)); });
+      const per = new Map(); B.forEach((b, j) => b.teachers.forEach(t => { const k = t + '|' + P[s.a[j]].day; if (!per.has(k)) per.set(k, []); per.get(k).push(b); }));
+      per.forEach((l, k) => { const [t, day] = k.split('|'); cfg.maxes.forEach(m => { if (m.when && !matchDay(m.when, day, cfg)) return; const cnt = m.subj ? l.filter(b => b.label.toLowerCase().includes(m.subj)).length : l.length; if (cnt > m.n) soft.push(`${tn.get(t) || t} has ${cnt} ${m.subj || 'exams'} on ${day} (rule: ${m.line})`); }); if (l.length >= 3 && l.some(b => b.eng)) heavy.push(`${tn.get(t) || t} has ${l.length} exams on ${day}, including English`); });
+      return { cost: s.cost, periodOf: Object.fromEntries(B.flatMap((b, j) => b.classes.map(c => [c, P[s.a[j]].name]))), moves, added, soft, heavy };
+    };
+    if (!sols.length) {
+      const why = [];
+      const gm = new Map(); B.forEach(b => b.grades.forEach(g => { const k = b.div + ' grade ' + g; gm.set(k, (gm.get(k) || 0) + 1); }));
+      gm.forEach((n, k) => { const cap = P.filter(p => p.divs.includes(k.slice(0, 2))).length; if (n > cap) why.push(`${k} has ${n} exams but only ${cap} periods`); });
+      const tm = new Map(); B.forEach(b => b.teachers.forEach(t => tm.set(t, (tm.get(t) || 0) + 1)));
+      tm.forEach((n, t) => { if (n > P.length) why.push(`${tn.get(t) || t} is on ${n} exams but there are ${P.length} periods`); });
+      return { error: nodes > LIM ? 'The search ran out of time before finding a schedule that meets every must-rule. Try loosening a must-rule or pinning fewer exams.' : 'No schedule meets every must-rule.' + (why.length ? ' ' + why.join('. ') + '.' : ' Check the pins and teacher limits.'), notes };
+    }
+    return { options: sols.map(explain), periods: P.map(p => p.name), blocks: B.map(b => ({ label: b.label, classes: b.classes, grades: b.grades, div: b.div, draftP: b.draftI >= 0 ? b.draftP : '' })), partial: nodes > LIM, notes };
+  }
+
+  function parseNotes(txt) {
+    const m = {};
+    String(txt || '').split('\n').forEach(line => {
+      const i = line.indexOf(':'); if (i < 0) return;
+      const k = key(line.slice(0, i)); if (!k) return;
+      const o = m[k] || (m[k] = { unavail: [], max: null, roles: [], floor: null, msOnly: false, pair: null, coteach: [] });
+      line.slice(i + 1).split(';').forEach(d => {
+        d = d.trim(); let mm; if (!d) return;
+        if ((mm = d.match(/^(unavailable|not available|not)\s+(.+)$/i))) o.unavail.push(...mm[2].split(',').map(s => s.trim().toLowerCase()).filter(Boolean));
+        else if ((mm = d.match(/^max\s+(\d+)/i))) o.max = +mm[1];
+        else if (/^library/i.test(d)) o.roles.push('library');
+        else if ((mm = d.match(/^floater\s*(.*)$/i))) { o.roles.push('float'); const f = (mm[1].match(/\d/) || [])[0]; if (f) o.floor = f; }
+        else if (/^gym/i.test(d)) o.roles.push('gym');
+        else if (/^ms\s*only/i.test(d)) o.msOnly = true;
+        else if ((mm = d.match(/^pair\s+(?:with\s+)?(.+)$/i))) o.pair = key(mm[1]);
+        else if (/^no\s*library/i.test(d)) o.noLib = true;
+        else if (/^support/i.test(d)) o.roles.push('support');
+        else if ((mm = d.match(/^co-?teach(?:es)?\s+(?:with\s+)?(.+)$/i))) o.coteach.push(mm[1].trim().toLowerCase());
+      });
+    });
+    return m;
+  }
+  function parseDuties(txt) {
+    return String(txt || '').split('\n').map(l => l.split('|').map(s => s.trim())).filter(a => a.length >= 3 && a[0]).map(a => ({ day: a[0], label: a[1], names: a[2].split(',').map(s => s.trim()).filter(Boolean) }));
+  }
+  const unavail = (u, P) => { const w = [dayOf(P).toLowerCase(), halfOf(P).toLowerCase(), ...String(P).toLowerCase().split(/\s+/)]; return u.some(x => x.split(/\s+/).every(t => w.includes(t))); };
+
+  function proctorModel(state, rules) {
+    const { M, gk } = roomModel(state.rooms, rules);
+    const notes = parseNotes(rules.notes);
+    const gymExtra = Math.max(0, +rules.gymExtra || 0), libN = Math.max(0, +rules.libraryPer || 0), comb = Math.max(0, +rules.floaterCombine || 0);
+    const slots = [], cover = new Map(), own = new Map(), coteach = new Map();
+    const supportR = listSet(rules.supportRooms);
+    const addOwn = (tk, P) => { if (!own.has(tk)) own.set(tk, new Set()); own.get(tk).add(P); };
+    for (const P of periodsOf(state.rows)) {
+      const pls = placements(state.rows.filter(r => r.period === P)).filter(p => p.room);
+      const byRoom = new Map(), tRooms = new Map();
+      pls.forEach(p => { const k = norm(p.room); if (!byRoom.has(k)) byRoom.set(k, []); byRoom.get(k).push(p); people(p.r.teacher).forEach(t => { const tk = key(t); if (!tRooms.has(tk)) tRooms.set(tk, new Set()); tRooms.get(tk).add(k); }); });
+      byRoom.forEach((ps, k) => {
+        const rm = M.get(k) || { name: ps[0].room, floor: floorOf(ps[0].room) };
+        if (k === gk) {
+          ps.forEach(p => cover.set(p.id, people(p.r.teacher)[0]));
+          for (let i = 0; i < gymExtra; i++) slots.push({ id: `${P}|gym|${i}`, period: P, kind: 'gym', label: 'Gym proctor', div: 'HS' });
+          return;
+        }
+        const ts = [...new Set(ps.flatMap(p => people(p.r.teacher).map(key)))];
+        const covering = ts.filter(tk => tRooms.get(tk).size === 1);
+        const needs = Math.max(ts.length >= 2 ? 2 : 1, supportR.has(k) ? covering.length + 1 : 1);
+        ps.forEach(p => { const cs = people(p.r.teacher).filter(t => covering.includes(key(t))); if (cs.length) cover.set(p.id, cs.join('/')); });
+        let short = needs - covering.length;
+        ps.forEach(p => { if (short > 0 && !cover.has(p.id)) { slots.push({ id: `${P}|room|${p.id}`, period: P, kind: 'room', label: `Room ${rm.name}: ${p.r.cls}, ${p.r.teacher}`, pid: p.id, div: parseClass(p.r.cls).div, floor: rm.floor }); short--; } });
+        while (short-- > 0) slots.push({ id: `${P}|room2|${k}|${short}`, period: P, kind: 'room', label: `Room ${rm.name}: ${supportR.has(k) ? 'support proctor' : 'second proctor'}`, pid: ps[ps.length - 1].id, div: parseClass(ps[0].r.cls).div, floor: rm.floor });
+      });
+      tRooms.forEach((ks, tk) => addOwn(tk, P));
+      Object.entries(notes).forEach(([nk, n]) => (n.coteach || []).forEach(x => pls.forEach(p => { if (p.r.teacher.toLowerCase() === x || base(p.r.teacher).toLowerCase() === x || p.r.cls.toLowerCase() === x) { addOwn(nk, P); if (!coteach.has(p.id)) coteach.set(p.id, nk); } })));
+      const fc = new Map(); byRoom.forEach((ps, k) => { const f = (M.get(k) || {}).floor || floorOf(ps[0].room); if (k !== gk && f) fc.set(f, (fc.get(f) || 0) + 1); });
+      const fl = [...fc.keys()].sort((a, b) => (+a) - (+b));
+      for (let i = 0; i < fl.length; i++) {
+        const f = fl[i], nx = fl[i + 1];
+        if (nx && comb && fc.get(f) <= comb && fc.get(nx) <= comb && Math.abs(nx - f) === 1) { slots.push({ id: `${P}|float|${f}-${nx}`, period: P, kind: 'float', label: `Floater, floors ${f} and ${nx}`, floors: [f, nx] }); i++; }
+        else slots.push({ id: `${P}|float|${f}`, period: P, kind: 'float', label: `Floater, floor ${f}`, floors: [f] });
+      }
+      const libOpen = !String(rules.libraryClosed || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean).includes(P.toLowerCase());
+      if (libOpen) for (let i = 0; i < libN; i++) slots.push({ id: `${P}|lib|${i}`, period: P, kind: 'library', label: 'Library staff' });
+    }
+    return { slots, cover, own, notes, coteach };
+  }
+
+  function assignProctors(state, rules) {
+    const { slots, cover, own, notes, coteach } = proctorModel(state, rules);
+    const prev = new Map((state.slots || []).map(s => [s.id, s]));
+    const target = Math.max(1, +rules.target || 3);
+    const duties = parseDuties(rules.duties);
+    const roster = (state.roster || []).map(p => { const k = key(p.last); const n = notes[k] || { unavail: [], max: null, roles: [], floor: null, msOnly: false, pair: null }; return { name: p.last, full: p.full, k, n, max: n.max != null ? n.max : target, count: 0, busy: new Set(), days: new Set(), own: [], duty: [], slots: [] }; });
+    const byK = new Map(roster.map(p => [p.k, p]));
+    own.forEach((ps, tk) => { const p = byK.get(tk); if (p) ps.forEach(P => { p.busy.add(P); p.days.add(dayOf(P)); p.own.push(P); p.count++; }); });
+    duties.forEach(d => d.names.forEach(nm => { const p = byK.get(key(nm)); if (p) { p.duty.push(d.day + ' ' + d.label); p.days.add(d.day); p.count++; } }));
+    const take = (p, s) => { s.name = p.name; p.busy.add(s.period); p.days.add(dayOf(s.period)); p.slots.push(s); p.count++; };
+    const spare = (state.slots || []).filter(o => o.locked && o.name && !slots.some(s => s.id === o.id) && o.kind !== 'room');
+    slots.forEach(s => {
+      let o = prev.get(s.id);
+      if (!(o && o.locked && o.name) && s.kind !== 'room') { const j = spare.findIndex(x => x.period === s.period && x.kind === s.kind && (s.kind !== 'float' || !x.floors || !x.floors.length || (s.floors || []).some(f => x.floors.includes(f)))); if (j >= 0) { o = spare[j]; spare.splice(j, 1); } }
+      if (o && o.locked && o.name) { s.locked = true; const p = byK.get(key(o.name)); s.name = o.name; if (p) take(p, s); }
+    });
+    const coUsed = new Set();
+    slots.forEach(s => { if (s.kind !== 'room' || s.name) return; const ck = coteach.get(s.pid); if (!ck || coUsed.has(ck + '|' + s.period)) return; const p = byK.get(ck); s.name = p ? p.name : ck; s.co = true; coUsed.add(ck + '|' + s.period); });
+    (state.slots || []).filter(o => o.kind === 'extra' && o.locked && o.name).forEach(o => { const s = { ...o }; slots.push(s); const p = byK.get(key(o.name)); if (p && !p.busy.has(s.period)) take(p, s); });
+    state.rows.forEach(r => { fixArrays(r); r.lockP.forEach((l, k) => {
+      if (!l || !r.proctors[k]) return;
+      const id = r.id + '#' + k; const tks = people(r.teacher).map(key);
+      names(r.proctors[k]).filter(nm => !tks.includes(key(nm))).forEach(nm => {
+        const p = byK.get(key(nm));
+        const s = slots.find(x => x.pid === id && x.kind === 'room' && !x.locked && !x.co && (!x.name || key(x.name) === key(nm)));
+        if (s) { s.locked = true; s.name = nm; if (p && !p.busy.has(s.period)) take(p, s); else if (p) { p.slots.push(s); } }
+        else if (p && !p.busy.has(r.period)) { p.busy.add(r.period); p.days.add(dayOf(r.period)); p.count++; }
+      });
+    }); });
+    const dayCount = (p, d) => p.own.filter(P => dayOf(P) === d).length + p.slots.filter(x => dayOf(x.period) === d).length + p.duty.filter(x => x.startsWith(d + ' ')).length;
+    const dayScore = (p, P) => { const d = dayOf(P), c = dayCount(p, d); if (c === 1) return 8; if (c >= 2) return -12; return p.days.size >= 2 ? -15 : p.days.size === 1 ? 2 : 0; };
+    const rank = { gym: 0, room: 1, library: 2, float: 3 };
+    const open = slots.filter(s => !s.locked && !s.co).sort((a, b) => rank[a.kind] - rank[b.kind]);
+    const isLib = s => s.kind === 'library' || (s.kind === 'extra' && /library/i.test(s.label));
+    const avail = (p, s) => !p.busy.has(s.period) && !unavail(p.n.unavail, s.period) && p.count < p.max && !(p.n.msOnly && !(s.kind === 'room' && s.div === 'MS')) && !(p.n.noLib && isLib(s));
+    open.forEach(s => {
+      const per = slots.filter(x => x.period === s.period);
+      let best = null, bs = -1e9;
+      roster.forEach(p => {
+        if (!avail(p, s)) return;
+        let sc = (target - p.count) * 10;
+        const role = s.kind === 'room' ? null : s.kind;
+        if (role && p.n.roles.includes(role)) sc += 15;
+        if (role === 'float' && p.n.floor && s.floors && s.floors.includes(p.n.floor)) sc += 6;
+        if (p.n.roles.length && !(role && p.n.roles.includes(role))) sc -= 4;
+        sc += dayScore(p, s.period);
+        const pd = dayOf(s.period);
+        if (p.n.pair) { const q = byK.get(p.n.pair); if (q && q.days.has(pd)) sc += 8; }
+        roster.forEach(q => { if (q.n.pair === p.k && q.days.has(pd)) sc += 8; });
+        if (s.kind === 'room' && /support proctor/i.test(s.label) && p.n.roles.includes('support')) sc += 18;
+        const nR = p.slots.filter(x => x.kind === 'room' || x.kind === 'gym').length, nS = p.slots.length - nR;
+        const roleP = p.n.roles.some(r => r === 'library' || r === 'float');
+        if (!roleP) { if (s.kind === 'room' || s.kind === 'gym') sc += (nR === 0 ? 5 : 0) - (nS === 0 && nR >= 1 ? 5 : 0); else sc += (nS === 0 ? 5 : 0) - (nR === 0 && nS >= 1 ? 5 : 0); }
+        sc -= p.slots.length * 0.1;
+        if (sc > bs) { bs = sc; best = p; }
+      });
+      if (best) take(best, s); else s.name = '';
+      void per;
+    });
+    if (rules.fillToTarget !== false && rules.fillToTarget !== 'no') {
+      const ps = periodsOf(state.rows);
+      const roomsBy = P => { const fc = new Map(); placements(state.rows.filter(r => r.period === P)).forEach(p => { const f = floorOf(p.room); if (f) fc.set(f, (fc.get(f) || 0) + 1); }); return [...fc.entries()].sort((a, b) => b[1] - a[1]).map(e => e[0]); };
+      let n = 0, guard = 0;
+      while (guard++ < 500) {
+        const need = roster.filter(p => p.count < Math.min(p.max, target)).sort((a, b) => a.count - b.count);
+        let placed = false;
+        for (const p of need) {
+          const ok = ps.filter(P => !p.busy.has(P) && !unavail(p.n.unavail, P) && !p.n.msOnly);
+          if (!ok.length) continue;
+          const extras = P => slots.filter(x => x.kind === 'extra' && x.period === P).length;
+          ok.sort((a, b) => (dayScore(p, b) - dayScore(p, a)) || (extras(a) - extras(b)));
+          const P = ok[0];
+          const lib = slots.filter(x => x.period === P && x.kind === 'extra' && /library/i.test(x.label)).length;
+          const fl = roomsBy(P); const flo = slots.filter(x => x.period === P && x.kind === 'extra' && /floor/i.test(x.label)).length;
+          const useLib = !p.n.noLib && (p.n.roles.includes('library') || (!fl.length) || lib < flo);
+          const f = p.n.floor && fl.includes(p.n.floor) ? p.n.floor : fl[flo % Math.max(1, fl.length)];
+          const s = { id: `${P}|extra|${n++}`, period: P, kind: 'extra', label: useLib ? 'Extra library help' : `Extra floater, floor ${f}`, floors: useLib ? [] : [f] };
+          slots.push(s); take(p, s); placed = true; break;
+        }
+        if (!placed) break;
+      }
+    }
+    state.slots = slots.map(s => ({ id: s.id, period: s.period, kind: s.kind, label: s.label, pid: s.pid, floors: s.floors, name: s.name || '', locked: !!s.locked, co: !!s.co }));
+    state.rows.forEach(r => { fixArrays(r); for (let k = 0; k < r.need; k++) { if (r.lockP[k]) continue; const id = r.id + '#' + k; const c = cover.get(id); const sl = state.slots.filter(s => s.pid === id && s.kind === 'room' && s.name).map(s => s.name); r.proctors[k] = [...(c ? [base(c)] : []), ...sl].filter((v, i, a) => a.indexOf(v) === i).join(' + '); } });
+    return { roster, target };
+  }
+
+  function load(state, rules) {
+    const target = Math.max(1, +rules.target || 3);
+    const { own, notes } = proctorModel(state, rules);
+    const duties = parseDuties(rules.duties);
+    return (state.roster || []).map(p => {
+      const k = key(p.last), n = notes[k] || {};
+      const o = [...(own.get(k) || [])];
+      const d = duties.filter(x => x.names.some(nm => key(nm) === k)).map(x => x.day + ' ' + x.label);
+      const s = (state.slots || []).filter(x => key(x.name) === k && !x.co);
+      const rp = [...new Set(state.rows.flatMap(r => r.lockP.map((l, i) => l && names(r.proctors[i]).some(nm => key(nm) === k) && !people(r.teacher).some(t => key(t) === k) && !s.some(x => x.pid === r.id + '#' + i) ? r.period : null)).filter(Boolean))].filter(P => !o.includes(P) && !s.some(x => x.period === P));
+      const periodsUsed = [...o, ...s.map(x => x.period), ...rp];
+      const dup = periodsUsed.filter((P, i) => periodsUsed.indexOf(P) !== i);
+      const total = o.length + d.length + s.length + rp.length;
+      const max = n.max != null ? n.max : target;
+      return { name: p.last, full: p.full, own: o, duty: d, slots: s.map(x => x.period + ': ' + x.label), extra: rp, total, max, double: [...new Set(dup)], bad: s.filter(x => unavail(n.unavail || [], x.period)).map(x => x.period) };
+    });
+  }
+
+
+  function checkProctors(state, rules) {
+    const { M, gk } = roomModel(state.rooms, rules);
+    const notes = parseNotes(rules.notes);
+    const issues = []; const add = (sev, P, msg) => issues.push({ sev, period: P, msg });
+    const gymExtra = Math.max(0, +rules.gymExtra || 0), libN = Math.max(0, +rules.libraryPer || 0);
+    const libClosed = String(rules.libraryClosed || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+    nameProblems(state, rules).forEach(m => add('error', 'All', m));
+    const disp = new Map(); (state.roster || []).forEach(p => disp.set(key(p.last), p.last));
+    for (const P of periodsOf(state.rows)) {
+      const pls = placements(state.rows.filter(r => r.period === P)).filter(p => p.room);
+      const where = new Map();
+      const at = (name, place) => { const k = key(name); if (!k) return; if (!where.has(k)) where.set(k, { name, places: new Set() }); where.get(k).places.add(place); };
+      const tRooms = new Map(); pls.forEach(p => people(p.r.teacher).forEach(t => { const k = key(t); if (!tRooms.has(k)) tRooms.set(k, new Set()); tRooms.get(k).add(norm(p.room)); }));
+      const byRoom = new Map(); pls.forEach(p => { const k = norm(p.room); if (!byRoom.has(k)) byRoom.set(k, []); byRoom.get(k).push(p); });
+      byRoom.forEach((ps, k) => {
+        const rm = M.get(k) || { name: ps[0].room }; const nm = roomLabelL(rm.name);
+        const nms = [...new Set(ps.flatMap(p => names(p.r.proctors[p.k])))];
+        ps.forEach(p => { if (!p.r.proctors[p.k]) add('error', P, `${nm} (${p.r.cls}, ${p.r.teacher}) has no proctor`); });
+        nms.forEach(n => at(n, nm));
+        const supSet = listSet(rules.supportRooms);
+        if (k === gk) {
+          const sl = (state.slots || []).filter(s => s.period === P && s.kind === 'gym' && s.name);
+          if (sl.length < gymExtra) add('warn', P, `Gym has ${sl.length} extra proctor${sl.length === 1 ? '' : 's'}; the rules ask for ${gymExtra}`);
+          return;
+        }
+        const ts = [...new Set(ps.flatMap(p => people(p.r.teacher).map(key)))];
+        if (ts.length > 1 && nms.length < 2) add('warn', P, `${nm} is shared by ${ps.map(p => p.r.teacher).join(' and ')} but has ${nms.length} proctor`);
+        const supN = (state.slots || []).filter(x => x.period === P && x.kind === 'room' && x.name && ps.some(p => p.id === x.pid) && !nms.map(key).includes(key(x.name))).length;
+        const inRoom = new Set([...nms.map(key), ...ts.filter(tk => tRooms.get(tk).size === 1)]); if (supSet.has(k) && inRoom.size + supN < 2) add('warn', P, `${nm} needs a support proctor besides the teacher`);
+        ps.forEach(p => people(p.r.teacher).forEach(t => { const tk = key(t); if (tRooms.get(tk).size > 1 && nms.some(n => key(n) === tk)) add('warn', P, `${t} has sections in ${tRooms.get(tk).size} rooms and should circulate, so ${nm} needs a different proctor`); }));
+      });
+      const sl = (state.slots || []).filter(s => s.period === P && s.kind !== 'room');
+      sl.forEach(s => { if (s.name) at(s.name, s.label); });
+      tRooms.forEach((ks, tk) => {
+        const own = [...ks].filter(k => k !== gk); if (own.length < 2) return;
+        const mine = own.map(k => roomLabelL((M.get(k) || { name: k }).name));
+        if (!where.has(tk)) where.set(tk, { name: disp.get(tk) || tk, places: new Set() });
+        const w = where.get(tk); mine.forEach(m => w.places.delete(m)); w.places.add('circulating between ' + mine.join(' and '));
+      });
+      where.forEach((w, k) => {
+        const real = [...w.places];
+        if (real.length > 1) add('error', P, `${w.name} is in ${real.length} places at once: ${real.join('; ')}`);
+        const n = notes[k]; if (n && unavail(n.unavail, P)) add('error', P, `${w.name} is assigned but unavailable ${P}`);
+      });
+      const floors = new Set(pls.map(p => (M.get(norm(p.room)) || {}).floor || floorOf(p.room)).filter(f => f && f !== 'Gym'));
+      const covered = new Set(sl.filter(s => s.kind === 'float' && s.name).flatMap(s => s.floors && s.floors.length ? s.floors : (s.label.match(/\d/g) || [])));
+      const anyF = sl.filter(s => s.kind === 'float' && s.name && !(s.floors && s.floors.length) && !/\d/.test(s.label)).length; const miss = [...floors].filter(f => !covered.has(f)); if (miss.length > anyF) miss.slice(anyF).forEach(f => add('warn', P, `No floater named for floor ${f}`));
+      const lib = sl.filter(s => s.kind === 'library' && s.name).length;
+      if (!libClosed.includes(P.toLowerCase()) && lib < libN) add('warn', P, `Library has ${lib} staff; the rules ask for ${libN}`);
+    }
+    (state.slots || []).forEach(sl => { if (!sl.name) return; const n = notes[key(sl.name)]; if (n && n.noLib && (sl.kind === 'library' || (sl.kind === 'extra' && /library/i.test(sl.label)))) add('warn', sl.period, `${sl.name} is on library but is marked "no library"`); });
+    load(state, rules).forEach(x => { const n = notes[key(x.name)] || { roles: [] }; if ((n.roles || []).some(r => r === 'library' || r === 'float')) return; const work = [...x.slots, ...x.extra.map(e => e + ': room')]; const rm = work.filter(v => /room|gym/i.test(v) && !/library|floater/i.test(v)).length; const sp = work.length - rm; if (work.length >= 2 && (!rm || !sp)) add('info', 'All', `${x.name} has only ${rm ? 'exam rooms' : 'library and floating'} besides their own exam and duties`); });
+    load(state, rules).forEach(x => { const ds = {}; [...x.own, ...x.slots.map(v => v.split(':')[0]), ...x.extra].forEach(P => { const d = dayOf(P); ds[d] = (ds[d] || 0) + 1; }); x.duty.forEach(v => { const d = v.split(' ')[0]; ds[d] = (ds[d] || 0) + 1; }); const dn = Object.keys(ds).length; if (x.total >= 3 && (dn >= 3 || Object.values(ds).some(c => c >= 3))) add('info', 'All', `${x.name} comes in ${dn} day${dn > 1 ? 's' : ''} (${Object.entries(ds).map(([d, c]) => d + ' ' + c).join(', ')}), not 2 on one day and 1 on another`); });
+    load(state, rules).forEach(x => { if (x.total > x.max) add('warn', 'All', `${x.name} has ${x.total} assignments; the limit is ${x.max}`); else if (x.total < x.max) add('info', 'All', `${x.name} has ${x.total} of ${x.max} assignments`); });
+    const order = { error: 0, warn: 1, info: 2 };
+    return issues.sort((a, b) => order[a.sev] - order[b.sev]);
+  }
+  const roomLabelL = r => /^\d/.test(String(r)) ? 'Room ' + r : String(r);
+
+  function exportRows(state) {
+    const out = {};
+    periodsOf(state.rows).forEach(P => {
+      const pls = placements(state.rows.filter(r => r.period === P));
+      const ms = pls.filter(p => parseClass(p.r.cls).div === 'MS'), hs = pls.filter(p => parseClass(p.r.cls).div !== 'MS');
+      const rows = [...ms, ...hs].map(p => [p.r.cls, p.r.teacher + (p.r.need > 1 ? ' (part ' + (p.k + 1) + ')' : ''), p.n, p.r.main ? (/^\d/.test(p.r.main) ? 'Room ' + p.r.main : p.r.main) : '', p.room ? (/^\d/.test(p.room) ? 'Room ' + p.room : p.room) : '', p.r.proctors[p.k] || '']);
+      (state.slots || []).filter(s => s.period === P && s.kind !== 'room').forEach(s => rows.push([s.label, '', '', '', s.kind === 'library' ? 'Library' : s.kind === 'gym' ? 'Gym' : '', s.name || 'NEEDED']));
+      out[P] = rows;
+    });
+    return out;
+  }
+
+  return { uniqueRoster, nameProblems, blocked, periodsFromTemplate, sessionsFromPeriods, periodsFromSessions, sessionsFromLayout, sessionText, timeLines, dateLabel, dayFromDate, timesFromText, esc, normPeriod, parseScheduleGrids, carryCounts, wordLayout, clean, norm, key, base, people, names, parseCSV, csvLine, parseClass, dayOf, halfOf, periodsOf, importExams, importRooms, importRoster, roomModel, assignRooms, checkRooms, parseNotes, parseDuties, assignProctors, load, exportRows, placements, fixArrays, checkProctors, schedConfig, schedBlocks, buildSchedule, blockKey, subjOf };
+})();
+
+// Made-up people and rooms.
+const SAMPLE = {
+  exams: `Period,Class,Teacher,# of Students,Main Classroom
+Tue AM,MS 6th Science,Alder,10,Room 206
+Tue AM,MS 7th Science,Aspen 7-1,14,Room 201
+Tue AM,MS 7th Science,Aspen 7-2,12,Room 204
+Tue AM,MS 8th Language,Birch,8,Room 102
+Tue AM,MS 8th Language,Cedar,7,Room 204
+Tue AM,HS 9th Science,Clover 9-H,11,Room 303
+Tue AM,HS 9th Science,Clover 9-3,9,Room 303
+Tue AM,HS 9th Science,Cypress,13,Room 301
+Tue AM,HS 10th History,Dogwood 10-1,15,Room 103
+Tue AM,HS 10th History,Dogwood 10-3,14,Room 103
+Tue AM,HS 11th Math,Elm,16,Room 302
+Tue AM,HS 11th Math,Fern,12,Room 208
+Tue AM,HS 12th English,Fir,14,Room 107
+Tue AM,HS 12th English,Ginkgo,12,Room 105
+Tue AM,HS 12th English,Hawthorn,10,Room 104
+Tue PM,MS 6th/7th History,Hazel 6/7-1,13,Room 207
+Tue PM,MS 6th/7th History,Hazel 6/7-3,9,Room 207
+Tue PM,MS 8th English,Hickory,15,Room 205
+Tue PM,HS 9th Math,Fern,14,Room 208
+Tue PM,HS 9th Math,Elm,12,Room 302
+Tue PM,HS 10th Language,Birch,9,Room 102
+Tue PM,HS 10th Language,Cedar,8,Room 204
+Tue PM,HS 11th English,Ginkgo,15,Room 105
+Tue PM,HS 11th English,Hawthorn,13,Room 104
+Tue PM,HS 12th Science,Cypress,12,Room 301
+Tue PM,HS 12th Science,Clover,9,Room 303`,
+  rooms: `Room,Floor,Capacity
+101,1,16
+102,1,14
+103,1,18
+104,1,16
+105,1,18
+106,1,15
+107,1,16
+201,2,16
+202,2,14
+203,2,15
+204,2,14
+205,2,16
+206,2,12
+207,2,14
+208,2,18
+209,2,14
+301,3,20
+302,3,18
+303,3,17
+304,3,18
+401,4,14
+402,4,20
+403,4,10
+Library,1,12
+Studio,1,10
+Office,1,10
+108,1,8`,
+  roster: `Name
+Alder
+Aspen
+Birch
+Cedar
+Clover
+Cypress
+Dogwood
+Elm
+Fern
+Fir
+Ginkgo
+Hawthorn
+Hazel
+Hickory
+Holly
+Juniper
+Larch
+Laurel
+Linden
+Magnolia
+Maple
+Myrtle
+Oak
+Poplar
+Spruce
+Sumac
+Willow`
+};
+const SAMPLE_RULES = {
+  never: 'Library, Studio, Office, 403',
+  small: '108:5, 303:10, 304:10',
+  capOverride: '301:30, Gym:60',
+  shareRooms: '301',
+  supportRooms: '301',
+  fillToTarget: true,
+  lastFloors: '4',
+  groups: '101 102 103\n104 105 106\n201 202 203\n204 205\n206 207\n208 209',
+  periods: 'Mon AM: MS, HS\nMon PM: MS, HS\nTue AM: MS, HS\nTue PM: MS, HS',
+  schedRules: 'teacher max 2 exams per day',
+  gymRoom: 'Gym',
+  gymExams: { 'Tue AM': 'HS 12th English' },
+  gymExclude: '',
+  target: 3,
+  libraryPer: 2,
+  libraryClosed: '',
+  gymExtra: 1,
+  floaterCombine: 3,
+  notes: 'Holly: library; floater\nJuniper: max 2; floater 1\nLarch: gym\nLaurel: unavailable Tue PM\nLinden: ms only\nMagnolia: coteach Dogwood 10-1\nOak: pair Poplar\nPoplar: pair Oak',
+  duties: 'Tue | Morning duty | Holly, Linden'
+};
+
+{
+const $ = id => document.getElementById(id);
+const E = L.esc;
+// Blank on purpose: a school's own rooms, rules and times live in its project file, not here.
+const DEFAULT_RULES = {
+  periods: '', schedRules: '', never: '', small: '', capOverride: '', shareRooms: '', supportRooms: '', fillToTarget: true, lastFloors: '', groups: '',
+  gymRoom: 'Gym', gymExams: {}, gymExclude: '', gymExtraClasses: '', blockedRooms: '', target: 3, libraryPer: 2, libraryClosed: '', gymExtra: 1, floaterCombine: 4,
+  notes: '', duties: '', sessions: { title: '', days: [], times: {} }
+};
+function ensureSessions(rules) {
+  if (!rules.sessions || !Array.isArray(rules.sessions.days)) rules.sessions = L.sessionsFromPeriods(rules.periods);
+  const s = rules.sessions; s.times = s.times || {};
+  ['MS AM', 'MS PM', 'HS AM', 'HS PM'].forEach(k => { s.times[k] = Object.assign({ start: '', ext: '', end: '', note: '' }, s.times[k] || {}); });
+  s.days.forEach(d => { d.AM = d.AM || []; d.PM = d.PM || []; });
+  rules.periods = L.periodsFromSessions(s);
+}
+const fresh = () => {
+  const s = { v: 1, sample: true, rows: L.importExams(SAMPLE.exams).rows, rooms: L.importRooms(SAMPLE.rooms), rules: JSON.parse(JSON.stringify(SAMPLE_RULES)), slots: [], files: { exams: 'Sample exam sections', rooms: 'Sample room chart', roster: 'Sample roster' }, period: '', procPeriod: '', staleP: false };
+  ensureSessions(s.rules);
+  s.roster = L.importRoster(SAMPLE.roster, s.rows);
+  L.assignRooms(s, s.rules); L.assignProctors(s, s.rules);
+  return s;
+};
+let S = fresh();
+let db = null, uid = null, saveT = null;
+
+const lockSvg = on => on ? '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>' : '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5-.5"/></svg>';
+const lockBtn = (on, attrs) => `<button type="button" class="lock" aria-pressed="${on}" aria-label="${on ? 'Locked. Click to unlock' : 'Unlocked. Click to lock'}" ${attrs}>${lockSvg(on)}</button>`;
+const periods = () => L.periodsOf(S.rows);
+const roomLabel = r => /^\d/.test(r) ? 'Room ' + r : r;
+
+function persist() {
+  if (typeof updateSide === 'function') updateSide();
+  $('saveState').textContent = 'Saving';
+  clearTimeout(saveT);
+  saveT = setTimeout(async () => {
+    const data = JSON.stringify(S);
+    let where = [];
+    try { localStorage.setItem('examRoomBuilder', data); where.push('this browser'); } catch (e) { }
+    if (db && uid) { try { await db.collection('data/users/' + uid).doc('project').set({ json: data, at: Date.now() }); where.push('your account'); } catch (e) { } }
+    const t = new Date();
+    $('saveState').textContent = where.length ? 'Saved to ' + where.join(' and ') + ' at ' + t.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'Not saved. Use Save project file';
+  }, 600);
+}
+function adopt(o) {
+  if (!o || !Array.isArray(o.rows) || !Array.isArray(o.rooms)) return false;
+  S = Object.assign({ slots: [], roster: [], files: {}, rules: JSON.parse(JSON.stringify(DEFAULT_RULES)), period: '', procPeriod: '' }, o);
+  const hadSessions = !!(o.rules && o.rules.sessions);
+  S.rules = Object.assign(JSON.parse(JSON.stringify(DEFAULT_RULES)), S.rules || {});
+  if (!hadSessions) delete S.rules.sessions;
+  ensureSessions(S.rules);
+  S.rows.forEach(L.fixArrays);
+  L.uniqueRoster(S.roster);
+  return true;
+}
+function leaveSample() {
+  if (!S.sample) return;
+  S.sample = false; S.rows = []; S.rooms = []; S.roster = []; S.slots = []; S.files = {};
+  S.rules = JSON.parse(JSON.stringify(DEFAULT_RULES));
+  ensureSessions(S.rules);
+}
+
+const loaded = {};
+function loadScript(urls, test) {
+  if (test()) return Promise.resolve();
+  const key = urls[0]; if (loaded[key]) return loaded[key];
+  loaded[key] = (async () => { for (const src of urls) { try { await new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); if (test()) return; } catch (e) { } } throw new Error('A library did not load. Check your connection and try again.'); })();
+  return loaded[key];
+}
+const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+async function docxTables(buf) {
+  await loadScript(['https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js', 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'], () => !!window.JSZip);
+  const zip = await JSZip.loadAsync(buf);
+  const f = zip.file('word/document.xml'); if (!f) throw new Error('That file does not look like a Word document.');
+  const xml = new DOMParser().parseFromString(await f.async('string'), 'application/xml');
+  const kids = (el, name) => [...el.childNodes].filter(n => n.namespaceURI === W && n.localName === name);
+  const textOf = el => { let out = ''; const walk = n => { if (n.namespaceURI === W) { if (n.localName === 't') out += n.textContent; else if (n.localName === 'tab') out += ' '; else if (n.localName === 'br') out += '\n'; else if (n.localName === 'p' && out && !out.endsWith('\n')) out += '\n'; } [...n.childNodes].forEach(walk); }; kids(el, 'p').forEach((p, i) => { if (i) out += '\n'; walk(p); }); return out.replace(/\n+$/, ''); };
+  const body = xml.getElementsByTagNameNS(W, 'body')[0];
+  const tables = []; let heading = '';
+  [...body.childNodes].forEach(n => {
+    if (n.namespaceURI !== W) return;
+    if (n.localName === 'p') { const t = n.textContent.trim(); if (t) heading = t; }
+    if (n.localName === 'tbl') {
+      const rows = []; let prev = [];
+      kids(n, 'tr').forEach(tr => {
+        const row = [];
+        kids(tr, 'tc').forEach(tc => {
+          const pr = kids(tc, 'tcPr')[0];
+          const span = pr && kids(pr, 'gridSpan')[0] ? +kids(pr, 'gridSpan')[0].getAttributeNS(W, 'val') || 1 : 1;
+          const vm = pr && kids(pr, 'vMerge')[0]; const cont = vm && vm.getAttributeNS(W, 'val') !== 'restart';
+          for (let i = 0; i < span; i++) { const c = row.length; row.push(cont ? (prev[c] || '') : textOf(tc)); }
+        });
+        rows.push(row); prev = row;
+      });
+      tables.push({ heading, rows }); heading = '';
+    }
+  });
+  return tables;
+}
+let lastBook = null;
+async function readFile(file) {
+  lastBook = null;
+  if (/\.docx$/i.test(file.name)) return { docx: await docxTables(await file.arrayBuffer()) };
+  if (/\.xlsx?$/i.test(file.name)) {
+    if (!window.XLSX) throw new Error('The Excel reader did not load. Save the file as CSV and try again.');
+    const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+    const name = wb.SheetNames.find(n => /master/i.test(n)) || wb.SheetNames[0];
+    lastBook = wb.SheetNames.filter(n => n !== name).map(n => ({ name: n, rows: L.parseCSV(XLSX.utils.sheet_to_csv(wb.Sheets[n])) }));
+    return XLSX.utils.sheet_to_csv(wb.Sheets[name]);
+  }
+  return await file.text();
+}
+function supportFromTabs(periods, support) {
+  if (!lastBook) return 0;
+  let added = 0;
+  const pn = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
+  lastBook.forEach(sh => {
+    const P = periods.find(p => L.normPeriod(sh.name) === p || pn(sh.name).includes(pn(p)) || pn(p).includes(pn(sh.name)));
+    if (!P) return;
+    sh.rows.forEach(r => {
+      const cells = r.map(c => String(c).trim()).filter(Boolean);
+      if (!cells.length || /^(MS|HS)\b/.test(cells[0]) || /^(class|period|post|support posts)$/i.test(cells[0])) return;
+      const li = cells.findIndex(c => /floater|floating|library|gym|support|extra|hall/i.test(c) && !/^(MS|HS)\b/.test(c));
+      if (li < 0) return;
+      const label = cells[li];
+      const who = cells.slice(li + 1).filter(c => !/floater|library|gym|support|extra|floor|room|^\d+$/i.test(c));
+      const kind = /library/i.test(label) ? 'library' : /gym/i.test(label) ? 'gym' : /support/i.test(label) ? 'room' : 'float';
+      who.flatMap(L.names).forEach(nm => {
+        if (support.some(s => s.period === P && L.key(s.name) === L.key(nm))) return;
+        support.push({ id: `${P}|imp|tab${support.length}`, period: P, kind: kind === 'room' ? 'extra' : kind, label: label + (cells[li + 1] && /floor|\d/i.test(cells[li + 1]) ? ', ' + cells[li + 1] : ''), floors: ((label + ' ' + (cells[li + 1] || '')).match(/\d/) || []).slice(0, 1), name: nm, locked: true });
+        added++;
+      });
+    });
+  });
+  return added;
+}
+async function onUpload(kind, input) {
+  const f = input.files[0]; if (!f) return;
+  const st = $({ exams: 'sExams', rooms: 'sRooms', roster: 'sRoster' }[kind]);
+  try {
+    const text = await readFile(f);
+    if (kind === 'exams' && S.files) delete S.files.tpl;
+    if (kind === 'exams' && text && text.docx) {
+      const res = L.parseScheduleGrids(text.docx, S.sample ? {} : S.rules);
+      if (!res.rows.length) throw new Error('No exams found in that Word file. It needs day columns (Tuesday, Wednesday...) and lines like "Teacher 9-1 – 101 (Proctor)".');
+      const old = S.sample ? [] : S.rows; const hit = L.carryCounts(res.rows, old);
+      leaveSample(); S.rows = res.rows; S.slots = res.support; S.layout = res.layout; S.notes = res.notes; S.imported = true;
+      if (res.duties) S.rules.duties = res.duties;
+      S.rules.sessions = L.sessionsFromLayout(res.layout, res.rows, S.rules.sessions); ensureSessions(S.rules);
+      S.files.exams = f.name; S.files.examCols = ['Word schedule: ' + res.rows.length + ' sections, ' + res.support.length + ' support posts' + (hit ? ', student counts kept for ' + hit : '')];
+      S.period = ''; S.procPeriod = ''; S.staleP = false; persist(); render(); input.value = ''; return;
+    }
+    if (kind === 'exams') { const res = L.importExams(text); S.layout = null; S.notes = []; leaveSample(); S.rows = res.rows; S.slots = res.support || []; S.files.tabPosts = supportFromTabs(L.periodsOf(res.rows), S.slots); S.imported = S.rows.some(r => r.proctors[0]) || S.slots.length > 0; S.files.exams = f.name; S.files.examCols = res.cols; S.period = ''; S.procPeriod = ''; }
+    if (kind === 'rooms') { const r = L.importRooms(text); leaveSample(); S.rooms = r; S.files.rooms = f.name; }
+    if (kind === 'roster') { const r = L.importRoster(text, S.rows); leaveSample(); S.roster = r; S.files.roster = f.name; }
+    S.staleP = !(kind === 'exams' && S.imported);
+    persist(); render();
+  } catch (e) { st.className = 'stat bad'; st.textContent = e.message; }
+  input.value = '';
+}
+
+function renderFiles() {
+  $('sampleNote').hidden = !S.sample;
+  const set = (id, pid, ok, txt, prev) => { $(id).className = 'stat ' + (ok ? 'good' : ''); $(id).textContent = txt; $(pid).textContent = prev || ''; };
+  const ps = periods();
+  set('sExams', 'pExams', S.rows.length, S.rows.length ? `${S.files.exams || 'Loaded'}: ${S.rows.length} sections across ${ps.length} periods` : 'Not loaded', S.rows.length ? 'Periods: ' + ps.join(', ') + (S.files.examCols ? '. Columns used: ' + S.files.examCols.join(', ') : '') + (S.slots.some(s => String(s.id).includes('|imp|')) ? `. Support posts found: ${S.slots.filter(s => String(s.id).includes('|imp|')).length}` : '') : '');
+  set('sRooms', 'pRooms', S.rooms.length, S.rooms.length ? `${S.files.rooms || 'Loaded'}: ${S.rooms.length} rooms` : 'Not loaded', S.rooms.length ? S.rooms.slice(0, 14).map(r => `${r.name} (${r.cap})`).join(', ') + (S.rooms.length > 14 ? ', and more' : '') : '');
+  set('sRoster', 'pRoster', S.roster.length, S.roster.length ? `${S.files.roster || 'Loaded'}: ${S.roster.length} people` : 'Not loaded', S.roster.length ? 'Matched by last name: ' + S.roster.slice(0, 12).map(p => p.last).join(', ') + (S.roster.length > 12 ? ', and more' : '') : '');
+  const sh = S.roster.filter(p => p.shared).map(p => p.last), np = L.nameProblems(S, S.rules);
+  if (sh.length) $('pRoster').textContent += '. Shared last names: ' + sh.join(', ') + '. Use these names in the class list and notes.';
+  if (np.length) { $('sRoster').className = 'stat bad'; $('sRoster').textContent += '. ' + np.join('. ') + '.'; }
+  const tp = S.files && S.files.tpl;
+  if (tp) {
+    const x = tp.res;
+    set('sTpl', 'pTpl', true, `${tp.name}: last year's period given to ${x.filled} exam${x.filled === 1 ? '' : 's'} (${x.sections} sections)`,
+      [x.shifted.length ? 'Days moved in order: ' + x.shifted.join(', ') + '.' : '',
+       x.newExams.length ? 'New this year, still need a period: ' + x.newExams.join(', ') + '.' : '',
+       x.gone.length ? "Last year's exams not in this year's list: " + x.gone.join(', ') + '.' : '',
+       x.offSession.length ? 'Not in your sessions, so Build will move them: ' + x.offSession.join(', ') + '.' : '',
+       'Click Build on the Schedule step to fix any conflicts.'].filter(Boolean).join(' '));
+  } else { $('sTpl').className = 'stat'; $('sTpl').textContent = 'Not used'; $('pTpl').textContent = ''; }
+  const pls = L.placements(S.rows), students = S.rows.reduce((a, r) => a + (r.n || 0), 0);
+  const missing = S.rows.filter(r => r.n == null).length;
+  $('counts').innerHTML = [[ps.length, 'exam periods'], [S.rows.length, 'sections'], [pls.length, 'rooms needed'], [students, 'student seats'], [missing, 'sections with no count'], [S.rows.filter(r => !r.period).length, 'sections with no period']].map(([b, s]) => `<div><b>${E(b)}</b><span>${E(s)}</span></div>`).join('');
+}
+
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+const FULLD = { Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday' };
+function renderSessions() {
+  ensureSessions(S.rules);
+  const ss = S.rules.sessions;
+  if (document.activeElement !== $('s_title')) $('s_title').value = ss.title || '';
+  const ck = (i, h, dv, on) => `<label class="ck"><input type="checkbox" data-sday="${i}" data-k="${h}|${dv}" ${on ? 'checked' : ''} aria-label="${E(FULLD[ss.days[i].day] || ss.days[i].day)} ${h === 'AM' ? 'morning' : 'afternoon'} ${dv}">${dv}</label>`;
+  $('sessDays').innerHTML = ss.days.map((d, i) => `<tr>
+    <td><input type="date" data-sday="${i}" data-k="date" value="${E(d.date || '')}" aria-label="Date for day ${i + 1}"></td>
+    <td><select data-sday="${i}" data-k="day" aria-label="Day of the week for day ${i + 1}">${WEEKDAYS.map(w => `<option value="${w}" ${w === d.day ? 'selected' : ''}>${FULLD[w]}</option>`).join('')}</select></td>
+    <td>${['MS', 'HS'].map(dv => ck(i, 'AM', dv, d.AM.includes(dv))).join('')}</td>
+    <td>${['MS', 'HS'].map(dv => ck(i, 'PM', dv, d.PM.includes(dv))).join('')}</td>
+    <td><button type="button" class="btn" data-rmday="${i}" aria-label="Remove ${E(FULLD[d.day] || d.day)}">Remove</button></td></tr>`).join('') || '<tr><td colspan="5"><small>No exam days yet. Click Add a day.</small></td></tr>';
+  const nm = { 'MS AM': 'MS morning', 'MS PM': 'MS afternoon', 'HS AM': 'HS morning', 'HS PM': 'HS afternoon' };
+  $('sessTimes').innerHTML = Object.keys(nm).map(k => { const t = ss.times[k]; return `<tr><td><b>${nm[k]}</b></td>
+    ${['start', 'ext', 'end'].map(f => `<td><input type="time" data-stime="${k}" data-k="${f}" value="${E(t[f] || '')}" aria-label="${nm[k]} ${f === 'ext' ? 'extended time starts' : f === 'start' ? 'starts' : 'ends'}"></td>`).join('')}
+    <td><input type="text" data-stime="${k}" data-k="note" value="${E(t.note || '')}" aria-label="${nm[k]} note"></td></tr>`; }).join('');
+}
+function sessionsChanged() { ensureSessions(S.rules); schedRes = null; S.staleP = true; persist(); renderSessions(); renderSchedule(); renderRooms(); renderProctors(); renderFiles(); }
+$('addDay').onclick = () => {
+  const ss = S.rules.sessions; const last = ss.days[ss.days.length - 1];
+  let day = WEEKDAYS.find(w => !ss.days.some(d => d.day === w)) || 'Mon', date = '';
+  if (last && last.date) { const t = new Date(last.date + 'T12:00'); do { t.setDate(t.getDate() + 1); } while (t.getDay() === 0 || t.getDay() === 6); date = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; day = L.dayFromDate(date); }
+  ss.days.push({ day, date, AM: ['MS', 'HS'], PM: ['MS', 'HS'] }); sessionsChanged();
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-rmday]'); if (!b) return;
+  const i = +b.dataset.rmday; const d = S.rules.sessions.days[i];
+  confirmBox(`Remove ${FULLD[d.day] || d.day} from the exam days? Exams already in that day's sessions stay where they are until you build the schedule again.`, 'Remove day', () => { S.rules.sessions.days.splice(i, 1); sessionsChanged(); });
+});
+function renderRules() {
+  renderSessions();
+  document.querySelectorAll('[data-rule]').forEach(el => { if (document.activeElement === el) return; const v = S.rules[el.dataset.rule]; el.value = el.dataset.rule === 'fillToTarget' ? (v === false ? 'no' : 'yes') : (v ?? ''); });
+  const ps = periods();
+  $('gymPick').innerHTML = ps.length ? ps.map((P, i) => {
+    const cls = [...new Set(S.rows.filter(r => r.period === P).map(r => r.cls))];
+    const cur = (S.rules.gymExams || {})[P] || '';
+    return `<div class="gymrow"><span>${E(P)}</span><select id="gym_${i}" data-gym="${E(P)}" aria-label="Gym exam for ${E(P)}"><option value="">No gym</option>${cls.map(c => `<option value="${E(c)}" ${c === cur ? 'selected' : ''}>${E(c)}</option>`).join('')}</select></div>`;
+  }).join('') : '<small>Load exam sections first.</small>';
+}
+
+function chips(id, cur, issuesBy) {
+  const ps = periods();
+  $(id).innerHTML = ps.map(P => { const n = issuesBy ? issuesBy(P) : 0; return `<button type="button" class="chip" data-p="${E(P)}" aria-pressed="${P === cur}">${E(P)}${n ? `<i>${n}</i>` : ''}</button>`; }).join('');
+}
+function cur(k) { const ps = periods(); if (!ps.includes(S[k])) S[k] = ps[0] || ''; return S[k]; }
+
+
+let schedRes = null;
+const shortCls = c => String(c).replace(/\b(MS|HS)\b/, '').replace(/\d{1,2}(st|nd|rd|th)(\/\d{1,2}(st|nd|rd|th))?/, '').trim();
+const subjTag = c => { const s = String(c).toLowerCase(); return /math|algebra|geometry|calculus|statistic/.test(s) ? 'math' : /science|biology|chemistry|physics|environment/.test(s) ? 'science' : /history|social|government|economics/.test(s) ? 'history' : /english|writing|literature/.test(s) ? 'english' : /language|spanish|french|latin|chinese|italian/.test(s) ? 'language' : 'other'; };
+function schedGrid(blocks, periodOf, P, changed, badCells) {
+  const cfg = L.schedConfig(S.rules);
+  const gr = []; blocks.forEach(b => b.grades.forEach(g => { const k = b.div + ' ' + g; if (!gr.some(x => x.k === k)) gr.push({ k, div: b.div, g }); }));
+  gr.sort((a, b) => (a.div === b.div ? 0 : a.div === 'MS' ? -1 : 1) || a.g - b.g);
+  const ss = S.rules.sessions || { days: [] };
+  const sub = p => { const pc = cfg.periods.find(q => q.name === p); const d = ss.days.find(x => x.day === L.dayOf(p)); if (pc && pc.divs.length === 1) return pc.divs[0] + ' only'; const m = d && /^(\d{4})-(\d{2})-(\d{2})$/.exec(d.date || ''); return m ? (+m[2]) + '/' + (+m[3]) : ''; };
+  let h = `<thead><tr><th></th>${P.map(p => `<th>${E(p)}<small>${E(sub(p))}</small></th>`).join('')}</tr></thead><tbody>`;
+  gr.forEach(x => {
+    h += `<tr><td class="g">${E(x.div)} ${E(x.g)}th</td>` + P.map(p => {
+      const pc = cfg.periods.find(q => q.name === p);
+      const here = blocks.filter(b => b.div === x.div && b.grades.includes(x.g) && periodOf(b) === p);
+      if (!here.length) return `<td class="${pc && !pc.divs.includes(x.div) ? 'x' : 'e'}"></td>`;
+      const mv = here.some(b => changed && changed(b)), bad = here.length > 1 || (badCells && here.some(b => badCells(b, p)));
+      return `<td class="${bad ? 'bad' : mv ? 'mv' : ''}" data-s="${subjTag(here[0].classes[0])}">${here.map(b => E(b.classes.map(shortCls).join(' + '))).join('<br>')}</td>`;
+    }).join('') + '</tr>';
+  });
+  return `<div class="scroll"><table class="sg">${h}</tbody></table></div>`;
+}
+function renderSchedule() {
+  const cfg = L.schedConfig(S.rules);
+  const P = cfg.periods.map(p => p.name);
+  const blocks = L.schedBlocks(S.rows, cfg);
+  const unsch = blocks.filter(b => !b.draftP);
+  const off = blocks.filter(b => b.draftP && !P.includes(b.draftP));
+  const iss = L.checkRooms(S, S.rules).filter(i => i.sev !== 'info' && /exams at once|exams this period|exams on/.test(i.msg));
+  const errs = iss.filter(i => i.sev === 'error');
+  const bad = new Set(errs.flatMap(i => S.rows.filter(r => r.period === i.period && i.msg.includes(r.cls)).map(r => r.cls)));
+  $('curSched').innerHTML = `<header><h3>Current schedule</h3><div class="sum"><span>${blocks.length} exams</span><span>${unsch.length} with no period</span><span>${errs.length} conflict${errs.length === 1 ? '' : 's'}</span></div></header><div class="body"><div>${schedGrid(blocks, b => b.draftP, P, null, (b, p) => b.classes.some(c => bad.has(c)))}${unsch.length ? `<p class="unsch">No period yet: ${E(unsch.map(b => b.label).join(', '))}</p>` : ''}${off.length ? `<p class="unsch">Period not in the period list: ${E(off.map(b => b.label + ' (' + b.draftP + ')').join(', '))}</p>` : ''}</div><div><h4>Conflicts and checks</h4>${iss.length ? `<ul>${iss.map(i => `<li>${E(i.period)}: ${E(i.msg)}</li>`).join('')}</ul>` : '<p class="unsch" style="color:var(--ok)">No conflicts.</p>'}</div></div>`;
+  const res = schedRes;
+  if (!res) { $('schedNote').innerHTML = ''; $('schedOpts').innerHTML = ''; return; }
+  $('schedNote').innerHTML = (res.error ? `<p class="note">${E(res.error)}</p>` : res.partial ? '<p class="note">The search stopped early, so these are the best options it found, not necessarily the best possible.</p>' : '') + (res.notes || []).map(n => `<p class="note">${E(n)}</p>`).join('');
+  if (!res.options) { $('schedOpts').innerHTML = ''; return; }
+  const byLabel = new Map(res.blocks.map(b => [b.label, b]));
+  $('schedOpts').innerHTML = res.options.map((o, i) => {
+    const per = b => o.periodOf[b.classes[0]];
+    const sum = [o.moves.length ? `${o.moves.length} exam${o.moves.length > 1 ? 's' : ''} move` : (res.blocks.some(b => b.draftP) ? 'No moves' : ''), o.added.length ? `${o.added.length} placed` : '', `${o.soft.length} preference${o.soft.length === 1 ? '' : 's'} broken`, o.heavy.length ? `${o.heavy.length} 3-exam day${o.heavy.length > 1 ? 's' : ''} with English` : ''].filter(Boolean);
+    const list = [...o.moves.map(m => `${m.label}: ${m.from} to ${m.to}`), ...(o.added.length && o.added.length <= 12 ? o.added.map(m => `${m.label}: ${m.to}`) : [])];
+    return `<div class="opt"><header><h3>Option ${'ABC'[i]}</h3><div class="sum">${sum.map(s => `<span>${E(s)}</span>`).join('')}</div><button class="btn pri" type="button" data-use="${i}">Use option ${'ABC'[i]}</button></header><div class="body"><div>${schedGrid(res.blocks, per, res.periods, b => b.draftP && per(b) !== b.draftP)}</div><div>${list.length ? `<h4>${o.moves.length ? 'What moves' : 'Placements'}</h4><ul>${list.map(x => `<li>${E(x)}</li>`).join('')}</ul>` : ''}${o.soft.length || o.heavy.length ? `<h4 style="margin-top:12px">Tradeoffs</h4><ul>${[...o.heavy, ...o.soft].map(x => `<li>${E(x)}</li>`).join('')}</ul>` : '<h4 style="margin-top:12px">Tradeoffs</h4><p class="unsch" style="margin:0">None. Every rule and preference holds.</p>'}</div></div></div>`;
+  }).join('');
+  void byLabel;
+}
+function useOption(i) {
+  const o = schedRes.options[i]; let moved = 0;
+  const gym = {};
+  Object.entries(S.rules.gymExams || {}).forEach(([p, c]) => { const np = o.periodOf[c] || p; if (!gym[np]) gym[np] = c; });
+  S.rules.gymExams = gym;
+  S.rows.forEach(r => { const np = o.periodOf[r.cls]; if (np && np !== r.period) { r.period = np; r.rooms = r.rooms.map(() => ''); r.lockR = r.lockR.map(() => false); r.proctors = r.proctors.map(() => ''); r.lockP = r.lockP.map(() => false); moved++; } });
+  S.slots = []; S.staleP = true; schedRes = null; persist(); render();
+  $('schedNote').innerHTML = `<p class="note ok">Option ${'ABC'[i]} is now the schedule. ${moved} section${moved === 1 ? '' : 's'} changed period, and their rooms were cleared. Run Assign rooms next.</p>`;
+}
+$('runSched').onclick = () => { schedRes = L.buildSchedule(S, S.rules, 3); renderSchedule(); };
+
+let issues = [];
+function renderRooms() {
+  issues = L.checkRooms(S, S.rules);
+  const P = cur('period');
+  const errBy = p => issues.filter(i => i.sev === 'error' && (i.period === p || i.period === L.dayOf(p))).length;
+  chips('roomChips', P, errBy);
+  const errs = issues.filter(i => i.sev === 'error').length;
+  const nP = S.rows.filter(r => !r.period).length;
+  $('roomNote').innerHTML = (nP ? `<p class="note">${nP} section${nP > 1 ? 's have' : ' has'} no period yet. Build the schedule first.</p>` : '') + (!S.rooms.length ? '<p class="note">Load a room chart to assign rooms.</p>' : errs ? `<p class="note">${errs} problem${errs > 1 ? 's' : ''} across all periods. Fix them by typing a room, or run Assign rooms again.</p>` : !S.rows.length ? '<p class="note">Load your exam sections first.</p>' : nP ? '' : '<p class="note ok">Every period passes the room check.</p>');
+  const rows = S.rows.filter(r => r.period === P);
+  const { M } = L.roomModel(S.rooms, S.rules);
+  const badRooms = new Set(issues.filter(i => i.period === P && i.sev === 'error').flatMap(i => (i.msg.match(/Room (\S+)/g) || []).map(x => L.norm(x.slice(5)))));
+  const ms = rows.filter(r => L.parseClass(r.cls).div === 'MS'), hs = rows.filter(r => L.parseClass(r.cls).div !== 'MS');
+  const line = r => `<tr><td>${E(r.cls)}</td><td>${E(r.teacher)}</td><td><input type="number" min="0" max="99" value="${r.n == null ? '' : E(r.n)}" placeholder="?" data-n="${E(r.id)}" aria-label="Students for ${E(r.teacher)}" class="${r.n == null ? 'bad' : ''}"></td><td><input type="number" min="1" max="6" value="${E(r.need)}" data-need="${E(r.id)}" aria-label="Rooms needed for ${E(r.teacher)}"></td><td>${E(r.main)}</td><td>${r.rooms.map((rm, k) => `<div class="cell"><input type="text" list="roomList" value="${E(rm)}" data-room="${E(r.id)}" data-k="${k}" class="${!rm || badRooms.has(L.norm(rm)) ? 'bad' : ''}" aria-label="Room for ${E(r.teacher)}${r.need > 1 ? ' part ' + (k + 1) : ''}">${lockBtn(!!r.lockR[k], `data-lockr="${E(r.id)}" data-k="${k}"`)}</div>`).join('')}</td></tr>`;
+  $('roomTable').innerHTML = `<thead><tr><th>Class</th><th>Teacher</th><th>Students</th><th>Rooms</th><th>Main room</th><th>Exam room</th></tr></thead><tbody>${ms.length ? `<tr class="div"><td colspan="6">Middle school</td></tr>` + ms.map(line).join('') : ''}${hs.length ? `<tr class="div"><td colspan="6">High school</td></tr>` + hs.map(line).join('') : ''}${rows.length ? '' : '<tr><td colspan="6">No sections loaded.</td></tr>'}</tbody>`;
+  let dl = $('roomList'); if (!dl) { dl = document.createElement('datalist'); dl.id = 'roomList'; document.body.appendChild(dl); }
+  dl.innerHTML = [...M.values()].filter(m => !m.never).map(m => `<option value="${E(m.name)}">`).join('');
+  const shown = issues.filter(i => i.period === P || i.period === L.dayOf(P));
+  const other = issues.filter(i => i.sev === 'error' && !shown.includes(i)).length;
+  $('issueHead').textContent = P ? `Room check, ${P}` : 'Room check';
+  $('issueList').innerHTML = (shown.length ? shown.map(i => `<li class="${i.sev[0]}"><b>${i.sev === 'error' ? 'Problem' : i.sev === 'warn' ? 'Check' : 'Note'}</b><span>${E(i.msg)}${i.period !== P ? `<small>${E(i.period)}, whole day</small>` : ''}</span></li>`).join('') : P ? '<li class="none">No problems this period.</li>' : '<li class="i"><b>Note</b><span>Nothing to check yet.</span></li>') + (other ? `<li class="i"><b>Note</b><span>${other} more problem${other > 1 ? 's' : ''} in other periods.</span></li>` : '');
+  renderGrid(M);
+  renderTiles(M, P);
+  updateSide();
+}
+function renderGrid(M) {
+  const ps = periods();
+  const use = new Map();
+  ps.forEach(P => L.placements(S.rows.filter(r => r.period === P)).forEach(p => { if (!p.room) return; const k = L.norm(p.room); const key = k + '|' + P; if (!use.has(key)) use.set(key, []); use.get(key).push(p); }));
+  const keys = new Set([...M.keys(), ...[...use.keys()].map(k => k.split('|')[0])]);
+  const list = [...keys].map(k => M.get(k) || { k, name: k, cap: 0, floor: '?' }).sort((a, b) => (a.floor === 'Gym' ? -1 : b.floor === 'Gym' ? 1 : 0) || String(a.floor).localeCompare(String(b.floor), undefined, { numeric: true }) || String(a.name).localeCompare(String(b.name), undefined, { numeric: true }));
+  let lastF = null, html = `<thead><tr><th>Room</th>${ps.map(P => `<th>${E(P)}</th>`).join('')}</tr></thead><tbody>`;
+  list.forEach(m => {
+    if (m.floor !== lastF) { lastF = m.floor; html += `<tr><td class="fl" colspan="${ps.length + 1}">${m.floor === 'Gym' ? 'Gym' : 'Floor ' + E(m.floor || '?')}</td></tr>`; }
+    html += `<tr><td class="rm">${E(m.name)} <span style="font-weight:400;color:var(--mute)">${m.cap ? E(m.cap) : ''}</span></td>` + ps.map(P => {
+      const ps2 = use.get(m.k + '|' + P);
+      if (!ps2) return `<td class="${m.never ? 'off' : 'empty'}"></td>`;
+      const tot = ps2.reduce((a, p) => a + p.n, 0);
+      const ts = new Set(ps2.map(p => p.tk));
+      const bad = m.never || (m.cap && tot > m.cap) || (m.small != null && ps2.some(p => p.n > m.small)) || (!m.gym && new Set(ps2.map(p => p.r.cls)).size > 1);
+      const cls = bad ? 'bad' : (!m.gym && ts.size > 1) ? 'sh' : '';
+      const who = m.gym ? [...new Set(ps2.map(p => p.r.cls))].join(', ') + ` (${ps2.length} classes)` : ps2.map(p => p.r.teacher).join(', ');
+      return `<td class="${cls}">${E(who)}<span>${E(tot)} of ${E(m.cap || '?')}</span></td>`;
+    }).join('') + '</tr>';
+  });
+  $('roomGrid').innerHTML = html + '</tbody>';
+}
+
+function renderTiles(M, P) {
+  const box = $('roomTiles'); if (!box) return;
+  if (!S.rooms.length || !P) { box.innerHTML = ''; box.className = ''; return; }
+  const use = new Map();
+  L.placements(S.rows.filter(r => r.period === P)).forEach(p => { if (!p.room) return; const k = L.norm(p.room); if (!use.has(k)) use.set(k, []); use.get(k).push(p); });
+  const blk = L.blocked(S.rules, P);
+  const list = [...M.values()].filter(m => !m.never || use.has(m.k)).sort((a, b) => (a.floor === 'Gym' ? -1 : b.floor === 'Gym' ? 1 : 0) || String(a.floor).localeCompare(String(b.floor), undefined, { numeric: true }) || String(a.name).localeCompare(String(b.name), undefined, { numeric: true }));
+  const floors = []; list.forEach(m => { let f = floors.find(x => x.f === m.floor); if (!f) floors.push(f = { f: m.floor, rooms: [] }); f.rooms.push(m); });
+  let inUse = 0, open = 0;
+  const tile = m => {
+    const ps = use.get(m.k); const star = blk.has(m.k) ? '*' : '';
+    if (!ps) { open++; return `<div class="tile open"><b>${E(m.name)}${star}</b><span>Open</span><em>Seats ${E(m.cap || '?')}</em></div>`; }
+    inUse++;
+    const tot = ps.reduce((a, p) => a + (p.n || 0), 0);
+    const bad = m.never || (m.cap && tot > m.cap) || (m.small != null && ps.some(p => p.n > m.small)) || (!m.gym && new Set(ps.map(p => p.r.cls)).size > 1) || !!star;
+    const who = m.gym ? [...new Set(ps.map(p => String(p.r.cls).replace(/^(MS|HS)\s*/, '')))].join(', ') : [...new Set(ps.map(p => p.r.teacher))].join(', ');
+    return `<div class="tile${bad ? ' warn' : ''}" title="${E(ps.map(p => p.r.cls + ', ' + p.r.teacher).join('; '))}"><b>${E(m.name)}${star}</b><span>${E(who)}</span><${bad ? 'em' : 'span'}>${E(tot)} of ${E(m.cap || '?')}</${bad ? 'em' : 'span'}></div>`;
+  };
+  const rowsHtml = floors.map(f => `<div class="floor"><span>${f.f === 'Gym' ? 'Gym' : 'Floor ' + E(f.f || '?')}</span><div class="trow">${f.rooms.map(tile).join('')}</div></div>`).join('');
+  const blkNote = blk.size ? `<span>* ${E([...new Set(blk.values())][0])}</span>` : '';
+  box.className = 'tiles';
+  box.innerHTML = `<div class="tsum"><span><b>${inUse}</b> in use</span><span><b>${open}</b> open</span><span><i style="border:1px dashed currentColor"></i>Open</span><span><i style="background:var(--warnz);border:2px solid #ea580c"></i>Check</span>${blkNote}</div>` + rowsHtml;
+}
+let sideT = null;
+function updateSide() { clearTimeout(sideT); sideT = setTimeout(updateSideNow, 30); }
+function updateSideNow() {
+  const ss = S.rules.sessions || { days: [], title: '' };
+  $('sideTitle').innerHTML = ss.title ? `${E(ss.title)}<small>Exam Room Builder</small>` : 'Exam Room Builder';
+  const set = (k, txt, state, count) => {
+    $('st_' + k).textContent = txt;
+    const mk = $('mk_' + k), n = ['files', 'rules', 'schedule', 'rooms', 'proctors', 'export'].indexOf(k) + 1;
+    mk.className = 'mk' + (state === 'done' ? ' done' : '');
+    mk.innerHTML = state === 'done' ? '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>' : String(n);
+    const ct = $('ct_' + k); ct.hidden = !count; ct.textContent = count || ''; ct.setAttribute('aria-label', count ? count + ' to check' : '');
+  };
+  const sample = S.sample ? 'Sample data' : '';
+  set('files', sample || (S.rows.length ? `${S.rows.length} sections, ${S.rooms.length} rooms` : 'Not loaded'), S.rows.length && S.rooms.length ? 'done' : '', 0);
+  const cfg = L.schedConfig(S.rules);
+  set('rules', `${ss.days.length} day${ss.days.length === 1 ? '' : 's'}, ${cfg.periods.length} sessions`, cfg.periods.length ? 'done' : '', 0);
+  const blocks = L.schedBlocks(S.rows, cfg), uns = blocks.filter(b => !b.draftP || !cfg.periods.some(p => p.name === b.draftP)).length;
+  const ri = S.rooms.length ? L.checkRooms(S, S.rules) : [];
+  const conf = ri.filter(i => i.sev === 'error' && /exams at once|exams this period|exams on/.test(i.msg)).length;
+  set('schedule', !S.rows.length ? 'No exams yet' : uns ? `${uns} without a session` : conf ? `${conf} conflict${conf > 1 ? 's' : ''}` : `${blocks.length} exams placed`, S.rows.length && !uns && !conf ? 'done' : '', uns + conf);
+  const placed = S.rows.some(r => r.rooms.some(Boolean));
+  const rp = ri.filter(i => i.sev !== 'info' && !/no student count/.test(i.msg)).length, miss = S.rows.filter(r => r.n == null).length;
+  set('rooms', !placed ? 'Not started' : rp ? `${rp} to check` : miss ? `${miss} need a student count` : 'All placed', placed && !rp && !miss ? 'done' : '', placed ? rp : 0);
+  const anyP = S.rows.some(r => r.proctors.some(Boolean)) || S.slots.some(s => s.name);
+  const pi = anyP ? L.checkProctors(S, S.rules).filter(i => i.sev === 'error').length + S.slots.filter(s => !s.name).length : 0;
+  set('proctors', !anyP ? 'Not started' : S.staleP ? 'Run again' : pi ? `${pi} to check` : 'All covered', anyP && !pi && !S.staleP ? 'done' : '', pi);
+  set('export', 'Excel, CSV, project file', '', 0);
+}
+
+function renderProctors() {
+  const P = cur('procPeriod');
+  const unf = S.slots.filter(s => !s.name);
+  chips('procChips', P, p => S.slots.filter(s => s.period === p && !s.name).length);
+  $('procNote').innerHTML = !S.roster.length && !S.imported ? '<p class="note">Load a proctor roster to assign proctors.</p>' : S.staleP ? '<p class="note">Rooms or rules changed since proctors were assigned. Run Assign proctors again.</p>' : S.imported && !S.slots.some(s => !String(s.id).includes('|imp|')) ? '<p class="note ok">Checking the plan you uploaded. Proctors you uploaded are locked, so Assign proctors only fills the gaps.</p>' : !S.slots.length ? '<p class="note">Run Assign proctors to fill the proctor slots.</p>' : unf.length ? `<p class="note">${unf.length} slot${unf.length > 1 ? 's' : ''} still need${unf.length > 1 ? '' : 's'} a person. Everyone available is at their limit or busy in that period.</p>` : '<p class="note ok">Every proctor slot is filled.</p>';
+  const rows = S.rows.filter(r => r.period === P);
+  const pls = L.placements(rows);
+  const ms = pls.filter(p => L.parseClass(p.r.cls).div === 'MS'), hs = pls.filter(p => L.parseClass(p.r.cls).div !== 'MS');
+  const line = p => { const v = p.r.proctors[p.k] || ''; return `<tr><td>${E(p.r.cls)}</td><td>${E(p.r.teacher)}${p.r.need > 1 ? ' (part ' + (p.k + 1) + ')' : ''}</td><td class="n">${E(p.n)}</td><td>${E(roomLabel(p.room || ''))}</td><td><div class="cell"><input type="text" list="peopleList" value="${E(v)}" data-proc="${E(p.r.id)}" data-k="${p.k}" class="${v ? '' : 'bad'}" aria-label="Proctor for ${E(p.r.teacher)}">${lockBtn(!!p.r.lockP[p.k], `data-lockp="${E(p.r.id)}" data-k="${p.k}"`)}</div></td></tr>`; };
+  $('procTable').innerHTML = `<thead><tr><th>Class</th><th>Teacher</th><th>Students</th><th>Room</th><th>Proctor</th></tr></thead><tbody>${ms.length ? `<tr class="div"><td colspan="5">Middle school</td></tr>` + ms.map(line).join('') : ''}${hs.length ? `<tr class="div"><td colspan="5">High school</td></tr>` + hs.map(line).join('') : ''}</tbody>`;
+  const sl = S.slots.filter(s => s.period === P && s.kind !== 'room');
+  $('slotTable').innerHTML = `<thead><tr><th>Role</th><th>Person</th></tr></thead><tbody>${sl.map(s => `<tr><td>${E(s.label)}</td><td><div class="cell"><input type="text" list="peopleList" value="${E(s.name)}" data-slot="${E(s.id)}" class="${s.name ? '' : 'bad'}" aria-label="${E(s.label)}">${lockBtn(!!s.locked, `data-locks="${E(s.id)}"`)}</div></td></tr>`).join('') || '<tr><td colspan="2">Run Assign proctors to see these roles.</td></tr>'}</tbody>`;
+  let dl = $('peopleList'); if (!dl) { dl = document.createElement('datalist'); dl.id = 'peopleList'; document.body.appendChild(dl); }
+  dl.innerHTML = S.roster.map(p => `<option value="${E(p.last)}">`).join('');
+  const ld = L.load(S, S.rules).sort((a, b) => (a.total - a.max) - (b.total - b.max) || a.name.localeCompare(b.name));
+  const pi = L.checkProctors(S, S.rules);
+  const pe = pi.filter(i => i.sev === 'error');
+  const shownP = pi.filter(i => i.period === P || (i.period === 'All' && i.sev !== 'info'));
+  const otherP = pe.filter(i => i.period !== P).length;
+  $('procIssues').innerHTML = (shownP.length ? shownP.map(i => `<li class="${i.sev[0]}"><b>${i.sev === 'error' ? 'Problem' : i.sev === 'warn' ? 'Check' : 'Note'}</b><span>${E(i.msg)}${i.period === 'All' ? '<small>All periods</small>' : ''}</span></li>`).join('') : '<li class="none">No proctor problems this period.</li>') + (otherP ? `<li class="i"><b>Note</b><span>${otherP} more problem${otherP > 1 ? 's' : ''} in other periods.</span></li>` : '');
+  $('procIssueHead').textContent = `Proctor check, ${P}`;
+  $('loadTable').innerHTML = `<thead><tr><th>Person</th><th>Total</th><th>Assignments</th></tr></thead><tbody>${ld.map(x => { const flag = x.double.length || x.bad.length || x.total > x.max; const under = x.total < x.max; return `<tr><td>${E(x.name)}<small>${x.max !== S.rules.target ? 'limit ' + E(x.max) : ''}</small></td><td class="n ${flag ? 'flag' : under ? 'under' : ''}">${E(x.total)} of ${E(x.max)}</td><td>${[...x.own.map(o => o + ': own exam'), ...x.duty, ...x.slots, ...x.extra.map(e => e + ': set by hand')].map(E).join('<br>') || '<small>None</small>'}${x.double.length ? `<small style="color:var(--err)">Double-booked: ${E(x.double.join(', '))}</small>` : ''}${x.bad.length ? `<small style="color:var(--err)">Unavailable: ${E(x.bad.join(', '))}</small>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="3">No roster loaded.</td></tr>'}</tbody>`;
+}
+
+function render() {
+  renderFiles(); renderRules(); renderSchedule(); renderRooms(); renderProctors(); updateSide();
+}
+function route() {
+  const h = (location.hash || '#files').slice(1);
+  const ok = ['files', 'rules', 'schedule', 'rooms', 'proctors', 'export'].includes(h) ? h : 'files';
+  document.querySelectorAll('main section').forEach(s => s.hidden = s.id !== ok);
+  window.scrollTo(0, 0); setTimeout(() => window.scrollTo(0, 0), 0);
+  document.querySelectorAll('#steps a').forEach(a => { if (a.getAttribute('href') === '#' + ok) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+}
+
+function confirmBox(msg, yes, onYes) {
+  const b = $('confirmBox');
+  b.hidden = false;
+  b.innerHTML = `<p class="note" style="margin:14px 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><span>${E(msg)}</span><span class="tools"><button class="btn pri" type="button" id="cbYes">${E(yes)}</button><button class="btn" type="button" id="cbNo">Cancel</button></span></p>`;
+  $('cbYes').onclick = () => { b.hidden = true; onYes(); };
+  $('cbNo').onclick = () => { b.hidden = true; };
+}
+
+const rowById = id => S.rows.find(r => r.id === id);
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.sess === 'title') { S.rules.sessions.title = t.value.trim(); persist(); return; }
+  if (t.dataset.sday !== undefined) {
+    const d = S.rules.sessions.days[+t.dataset.sday], k = t.dataset.k;
+    if (k === 'date') { d.date = t.value; const w = L.dayFromDate(t.value); if (WEEKDAYS.includes(w)) d.day = w; }
+    else if (k === 'day') d.day = t.value;
+    else { const [h, dv] = k.split('|'); d[h] = ['MS', 'HS'].filter(x => x === dv ? t.checked : d[h].includes(x)); }
+    S.rules.sessions.days.sort((a, b) => (a.date && b.date ? a.date.localeCompare(b.date) : 0) || WEEKDAYS.indexOf(a.day) - WEEKDAYS.indexOf(b.day));
+    sessionsChanged(); return;
+  }
+  if (t.dataset.stime) { S.rules.sessions.times[t.dataset.stime][t.dataset.k] = t.dataset.k === 'note' ? t.value.trim() : t.value; persist(); return; }
+  if (t.dataset.rule) { S.rules[t.dataset.rule] = t.type === 'number' ? +t.value : t.dataset.rule === 'fillToTarget' ? t.value === 'yes' : t.value; S.staleP = true; persist(); renderSchedule(); renderRooms(); renderProctors(); renderFiles(); return; }
+  if (t.dataset.gym !== undefined) { S.rules.gymExams = S.rules.gymExams || {}; if (t.value) S.rules.gymExams[t.dataset.gym] = t.value; else delete S.rules.gymExams[t.dataset.gym]; S.staleP = true; persist(); renderRooms(); return; }
+  if (t.dataset.n) { const r = rowById(t.dataset.n); r.n = t.value === '' ? null : +t.value; persist(); renderRooms(); renderFiles(); return; }
+  if (t.dataset.need) { const r = rowById(t.dataset.need); r.need = +t.value || 1; L.fixArrays(r); S.staleP = true; persist(); renderRooms(); return; }
+  if (t.dataset.room) { const r = rowById(t.dataset.room), k = +t.dataset.k; r.rooms[k] = L.clean(t.value); r.lockR[k] = !!r.rooms[k]; S.staleP = true; persist(); renderRooms(); return; }
+  if (t.dataset.proc) { const r = rowById(t.dataset.proc), k = +t.dataset.k; r.proctors[k] = t.value.trim(); r.lockP[k] = !!r.proctors[k]; const s = S.slots.find(x => x.pid === r.id + '#' + k); if (s) { s.name = r.proctors[k]; s.locked = r.lockP[k]; } persist(); renderProctors(); return; }
+  if (t.dataset.slot) { const s = S.slots.find(x => x.id === t.dataset.slot); s.name = t.value.trim(); s.locked = !!s.name; persist(); renderProctors(); return; }
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.p !== undefined && b.closest('#roomChips')) { S.period = b.dataset.p; renderRooms(); return; }
+  if (b.dataset.p !== undefined && b.closest('#procChips')) { S.procPeriod = b.dataset.p; renderProctors(); return; }
+  if (b.dataset.use !== undefined) { useOption(+b.dataset.use); return; }
+  if (b.dataset.lockr) { const r = rowById(b.dataset.lockr), k = +b.dataset.k; r.lockR[k] = !r.lockR[k]; persist(); renderRooms(); return; }
+  if (b.dataset.lockp) { const r = rowById(b.dataset.lockp), k = +b.dataset.k; r.lockP[k] = !r.lockP[k]; const s = S.slots.find(x => x.pid === r.id + '#' + k); if (s) s.locked = r.lockP[k] && !!s.name; persist(); renderProctors(); return; }
+  if (b.dataset.locks) { const s = S.slots.find(x => x.id === b.dataset.locks); s.locked = !s.locked; persist(); renderProctors(); return; }
+});
+$('runRooms').onclick = () => { const log = L.assignRooms(S, S.rules); const bad = log.filter(l => l.unplaced || !l.ok); S.staleP = true; persist(); renderRooms(); renderProctors(); if (bad.length) $('roomNote').insertAdjacentHTML('afterbegin', `<p class="note">No full solution for ${E(bad.map(l => l.period).join(', '))}. The best partial plan is shown. Free a room or allow another room, then run it again.</p>`); };
+$('unlockRooms').onclick = () => confirmBox('Unlock every room? The next run can then move any class.', 'Unlock rooms', () => { S.rows.forEach(r => r.lockR = r.lockR.map(() => false)); persist(); renderRooms(); });
+$('runProc').onclick = () => { S.rows.forEach(r => r.lockP.forEach((l, k) => { if (l) { const s = S.slots.find(x => x.pid === r.id + '#' + k); if (s) { s.name = r.proctors[k]; s.locked = true; } } })); L.assignProctors(S, S.rules); S.staleP = false; persist(); renderProctors(); };
+$('unlockProc').onclick = () => confirmBox('Unlock every proctor? The next run can reassign anyone.', 'Unlock proctors', () => { S.rows.forEach(r => r.lockP = r.lockP.map(() => false)); S.slots.forEach(s => s.locked = false); persist(); renderProctors(); });
+$('reset').onclick = () => confirmBox('Start over with the sample data? This clears your files, rooms and proctors from this browser. Save a project file first if you want to keep them.', 'Start over', () => { S = fresh(); persist(); render(); location.hash = '#files'; });
+$('fTpl').addEventListener('change', async e => {
+  const input = e.target, f = input.files[0]; if (!f) return;
+  const st = $('sTpl');
+  try {
+    if (S.sample || !S.rows.length) throw new Error("Load this year's exam sections first, then upload last year's schedule.");
+    const text = await readFile(f);
+    const tpl = text && text.docx ? L.parseScheduleGrids(text.docx, S.sample ? {} : S.rules).rows : L.importExams(text).rows;
+    if (!tpl.some(r => r.period)) throw new Error("No periods found in that file. Use last year's Word schedule, or a spreadsheet with a Period column.");
+    const res = L.periodsFromTemplate(S.rows, tpl, S.rules);
+    schedRes = null; S.staleP = true;
+    S.files.tpl = { name: f.name, res: { filled: res.filledExams.length, sections: res.filledSections, newExams: res.newExams, gone: res.gone, offSession: res.offSession, shifted: res.shifted } };
+    persist(); render();
+  } catch (err) { st.className = 'stat bad'; st.textContent = err.message; }
+  input.value = '';
+});
+[['fExams', 'exams'], ['fRooms', 'rooms'], ['fRoster', 'roster']].forEach(([id, k]) => $(id).addEventListener('change', e => onUpload(k, e.target)));
+
+let dls = null;
+Promise.resolve(window.claude?.use?.('downloads')).then(d => { dls = d; }).catch(() => { });
+async function save(filename, data) {
+  const msg = $('expMsg');
+  if (!dls) { try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/octet-stream' })); a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); msg.innerHTML = `<p class="note ok">${E(filename)} saved.</p>`; } catch (e) { msg.innerHTML = '<p class="note">The download didn\'t go through. Try again, or use Copy CSV.</p>'; } return; }
+  try { await dls.save({ filename, data }); msg.innerHTML = `<p class="note ok">${E(filename)} saved.</p>`; }
+  catch (e) { msg.innerHTML = `<p class="note">${e && e.code === 'declined' ? 'Download canceled.' : 'The download didn\'t go through. Try again, or use Copy CSV.'}</p>`; }
+}
+const stamp = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const HEAD = ['Class', 'Teacher', '# of Students', 'Main Classroom', 'Room', 'Proctor'];
+function masterRows() { const ex = L.exportRows(S); return Object.entries(ex).flatMap(([P, rows]) => rows.map(r => [P, ...r])); }
+$('saveProj').onclick = () => save(`Exam Room Builder project ${stamp()}.json`, JSON.stringify(S));
+$('openProj').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; try { if (!adopt(JSON.parse(await f.text()))) throw 0; S.sample = false; persist(); render(); } catch (x) { $('saveState').textContent = 'That file isn\'t a project file from this tool'; } e.target.value = ''; });
+$('dlC').onclick = () => save(`Exam rooms and proctors ${stamp()}.csv`, [L.csvLine(['Period', ...HEAD]), ...masterRows().map(L.csvLine)].join('\n'));
+$('cpC').onclick = async () => { try { await navigator.clipboard.writeText([L.csvLine(['Period', ...HEAD]), ...masterRows().map(L.csvLine)].join('\n')); $('expMsg').innerHTML = '<p class="note ok">CSV copied. Paste it into a spreadsheet.</p>'; } catch (e) { $('expMsg').innerHTML = '<p class="note">Copying was blocked in this view.</p>'; } };
+$('dlW').onclick = async () => {
+  const msg = $('expMsg');
+  try {
+    msg.innerHTML = '<p class="note">Building the schedule file.</p>';
+    await loadScript(['https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js', 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js'], () => !!window.ExcelJS);
+    const wb = new ExcelJS.Workbook();
+    const thin = { style: 'thin', color: { argb: 'FF000000' } }, border = { top: thin, left: thin, bottom: thin, right: thin };
+    const F = (o) => Object.assign({ name: 'Arial', size: 8 }, o);
+    const layout = L.wordLayout(S);
+    const sheets = {};
+    layout.forEach(T => {
+      const name = T.div === 'MS' ? 'Middle School' : 'High School';
+      let ws = sheets[name];
+      if (!ws) {
+        ws = sheets[name] = wb.addWorksheet(name, { pageSetup: { paperSize: 1, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.3, footer: 0.3 } } });
+        ws.columns = [{ width: 18 }, ...T.header.slice(1).map(() => ({ width: 34 }))];
+        const t = ws.addRow([((S.rules.sessions && S.rules.sessions.title) ? S.rules.sessions.title + ': ' : '') + name + ' Schedule']); t.getCell(1).font = F({ size: 14, bold: true, underline: true, color: { argb: 'FFC00000' } }); t.height = 22;
+        ws.mergeCells(t.number, 1, t.number, T.header.length);
+        ws.addRow([]);
+      } else { ws.addRow([]); ws.getRow(ws.rowCount).addPageBreak(); }
+      const est = (lines, w, sz) => lines.reduce((n, l) => n + Math.max(1, Math.ceil(String(l.t || l).length / (w * (sz <= 8 ? 1.45 : 1.15)))), 0);
+      const rich = (lines, base) => ({ richText: lines.map((l, i) => ({ text: l.t + (i < lines.length - 1 ? '\n' : ''), font: F(Object.assign({}, base, l.u ? { underline: true } : {}, l.b ? { bold: true } : {})) })) });
+      const start = ws.rowCount + 1;
+      const hr = ws.addRow(T.header.map(h => h));
+      hr.eachCell((c, i) => { c.value = rich(String(c.value || '').split('\n').map((t, k) => ({ t, b: k === 0 })), { size: 10 }); c.alignment = { wrapText: true, vertical: 'top', horizontal: i === 1 ? 'left' : 'center' }; c.border = i === 1 || (T.colMerge || [])[i - 2] ? {} : border; if (i === 1 && /exams/i.test(String(T.header[0]))) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFF00' } }; });
+      hr.height = Math.max(16, 13 * Math.max(...T.header.map((h, i) => i && (T.colMerge || [])[i - 1] ? 1 : est(String(h).split('\n'), i ? 34 : 18, 10))));
+      T.rows.forEach(R => {
+        const sz = R.type === 'exam' || R.type === 'support' ? 8 : 10;
+        const cols = R.cells.map(c => c.merge ? null : (c.lines.length ? c.lines : [{ t: '' }]));
+        const labLines = R.label.split('\n');
+        const n = Math.max(1, ...cols.map(c => c ? c.length : 0));
+        const first = ws.rowCount + 1;
+        for (let i = 0; i < n; i++) {
+          const r = ws.addRow([]);
+          let h = sz <= 8 ? 11 : 13;
+          cols.forEach((c, j) => {
+            const cell = r.getCell(j + 2);
+            if (!c) { cell.border = {}; return; }
+            const bd = { left: thin, right: thin }; if (i === 0) bd.top = thin; if (i === n - 1) bd.bottom = thin; cell.border = bd;
+            const l = c[i]; if (!l) return;
+            cell.value = l.t; cell.font = F(Object.assign({ size: sz }, l.u ? { underline: true } : {}, l.b ? { bold: true } : {}));
+            cell.alignment = { wrapText: true, vertical: 'top' };
+            if (l.hl) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFF00' } };
+            h = Math.max(h, (sz <= 8 ? 11 : 13) * est([l], 34, sz));
+          });
+          r.getCell(1).border = {};
+          r.height = h;
+        }
+        if (n > 1) ws.mergeCells(first, 1, first + n - 1, 1);
+        const lab = ws.getCell(first, 1);
+        lab.value = rich(labLines.map((t, k) => ({ t, b: k === 0 })), { size: 10 });
+        lab.alignment = { wrapText: true, vertical: 'top' };
+        lab.border = {};
+        if (/exams/i.test(R.label)) lab.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFF00' } };
+        const need = 13 * est(labLines, 18, 10), have = (n * (sz <= 8 ? 11 : 13));
+        if (need > have) ws.getRow(first + n - 1).height += need - have;
+      });
+      (T.colMerge || []).forEach((m, j) => { if (m) { const txt = T.header[j + 1]; ws.mergeCells(start, j + 2, ws.rowCount, j + 2); const c = ws.getCell(start, j + 2); c.value = rich(String(txt).split('\n').map((t, k) => ({ t, b: k === 0 })), { size: 10 }); c.alignment = { wrapText: true, vertical: 'top', horizontal: 'center' }; c.border = {}; } });
+    });
+    const buf = await wb.xlsx.writeBuffer();
+    await save(`${(S.rules.sessions && S.rules.sessions.title) || 'Exam'} Schedule ${stamp()}.xlsx`.replace(/[^\p{L}\p{N} ._-]/gu, ''), new Uint8Array(buf));
+  } catch (e) { msg.innerHTML = `<p class="note">${E(e.message || 'The schedule file could not be built.')}</p>`; }
+};
+$('dlX').onclick = () => {
+  if (!window.XLSX) { $('expMsg').innerHTML = '<p class="note">The Excel writer did not load. Use the CSV instead.</p>'; return; }
+  const wb = XLSX.utils.book_new(), used = new Set();
+  const nm = s => { let n = String(s).replace(/[\\\/?*\[\]:]/g, ' ').slice(0, 31) || 'Sheet'; let m = n, i = 2; while (used.has(m)) m = n.slice(0, 28) + ' ' + i++; used.add(m); return m; };
+  const add = (name, aoa, widths) => { const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = widths.map(w => ({ wch: w })); XLSX.utils.book_append_sheet(wb, ws, nm(name)); };
+  const ex = L.exportRows(S);
+  Object.entries(ex).forEach(([P, rows]) => add(P, [HEAD, ...rows], [22, 22, 13, 15, 12, 20]));
+  add('Master', [['Period', ...HEAD], ...masterRows()], [10, 22, 22, 13, 15, 12, 20]);
+  add('Proctor load', [['Person', 'Total', 'Limit', 'Assignments'], ...L.load(S, S.rules).map(x => [x.name, x.total, x.max, [...x.own.map(o => o + ': own exam'), ...x.duty, ...x.slots].join('; ')])], [20, 8, 8, 90]);
+  add('Room check', [['Type', 'Period', 'Issue'], ...L.checkRooms(S, S.rules).map(i => [i.sev === 'error' ? 'Problem' : i.sev === 'warn' ? 'Check' : 'Note', i.period, i.msg])], [10, 10, 90]);
+  const buf = XLSX.write(wb, { type: 'array', bookType: 'xlsx' });
+  save(`Exam rooms and proctors ${stamp()}.xlsx`, new Uint8Array(buf));
+};
+
+(() => {
+  let on = false; try { on = localStorage.getItem('examRoomBuilderTips') === '1'; } catch (e) { }
+  document.body.classList.toggle('tips', on);
+  document.querySelectorAll('main section .lead').forEach(ld => { let t = ld.querySelector('.tools'); if (!t) { t = document.createElement('div'); t.className = 'tools'; ld.appendChild(t); } const b = document.createElement('button'); b.type = 'button'; b.className = 'tipsToggle'; b.textContent = 'Tips'; b.setAttribute('aria-pressed', String(on)); t.prepend(b); });
+  document.addEventListener('click', e => { const b = e.target.closest('.tipsToggle'); if (!b) return; const v = !document.body.classList.contains('tips'); document.body.classList.toggle('tips', v); document.querySelectorAll('.tipsToggle').forEach(x => x.setAttribute('aria-pressed', String(v))); try { localStorage.setItem('examRoomBuilderTips', v ? '1' : '0'); } catch (err) { } });
+})();
+window.addEventListener('hashchange', route);
+window.addEventListener('load', () => { window.scrollTo(0, 0); setTimeout(() => window.scrollTo(0, 0), 50); });
+try { const raw = localStorage.getItem('examRoomBuilder'); if (raw) adopt(JSON.parse(raw)); } catch (e) { }
+route(); render();
+if (location.hash) window.scrollTo(0, 0);
+(async () => {
+  try {
+    const d = await window.claude?.use?.('db'); const u = await window.claude?.use?.('user');
+    if (!d || !u) return;
+    const id = await u.id(); if (!id) return;
+    db = d; uid = id;
+    const timer = new Promise(r => setTimeout(() => r(null), 10000));
+    const snap = await Promise.race([d.collection('data/users/' + id).doc('project').get(), timer]);
+    if (snap && snap.exists) { const o = JSON.parse(snap.data().json); if (adopt(o)) { render(); $('saveState').textContent = 'Loaded from your account'; } }
+    else if (snap && !snap.exists && !S.sample) persist();
+  } catch (e) { }
+})();
+}
+
+</script>
+</body>
+</html>
