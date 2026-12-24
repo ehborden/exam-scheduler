@@ -17,6 +17,10 @@ The files you load are read in your browser and aren't uploaded. Your work saves
 
 Never add class lists, rosters, project files or schedules to this repository. They can hold names, room numbers and exam times. The `.gitignore` file blocks the common file types, but uploading through the GitHub website skips that check.
 
+## Editing by hand in a spreadsheet
+
+On the **Export** step, download the Excel workbook. Change the **Master** tab, save, and upload the file as your exam sections on the **Files** step. The tool reads your edits from the Master tab, not the period tabs. Everything in the file comes in locked, so the tool keeps your changes. Keep the same project open, because the workbook doesn't hold your room chart, roster or rules.
+
 ## Two people with the same last name
 
 Enter the roster with first names, last name first (Smith Ann, Smith Bob). The tool lists them as Smith A and Smith B. Use those names in the class list and proctor notes.
