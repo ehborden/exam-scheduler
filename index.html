@@ -393,17 +393,22 @@ td input[type=number]{width:4.2em;padding:6px}
 <style>
 .exp{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
 .exp pre{background:var(--zone);padding:12px;border-radius:6px;font-size:12.5px;max-height:240px;margin:0}
-#expMsg{margin-top:14px}
 </style>
 <section id="export" class="band" hidden>
-  <div class="lead"><div><h2>Export</h2><p>The workbook has one tab per period, a Master tab, the proctor load and the room check. Columns: Class, Teacher, # of Students, Main Classroom, Room, Proctor.</p></div></div>
+  <div class="lead"><div><h2>Export</h2><p>The three schedules are laid out like your Word schedule: Middle School and High School sheets, with days across the top. The workbook and CSV hold the same plan as rows you can edit and upload again.</p></div></div>
   <div id="expStale"></div>
+  <div id="expMsg"></div>
+  <h3 class="subhead">Schedules to share</h3>
   <div class="exp">
-    <div class="card"><h3>Schedule, Word layout</h3><p class="need">An Excel file laid out like your Word schedule: Middle School and High School sheets, days across the top, each exam with its teachers, rooms and proctors.</p><button class="btn pri" id="dlW" type="button">Download schedule .xlsx</button></div>
+    <div class="card"><h3>Exams and teachers</h3><p class="prev">Each exam and its teachers. No rooms, proctors or floaters.</p><button class="btn pri" data-sched="teachers" type="button">Download .xlsx</button></div>
+    <div class="card"><h3>Everything</h3><p class="prev">Exams, teachers, rooms, proctors, floaters, library and gym.</p><button class="btn pri" data-sched="full" type="button">Download .xlsx</button></div>
+    <div class="card"><h3>For students</h3><p class="prev">Exams, teachers and rooms. No proctors, floaters or other staff posts.</p><button class="btn pri" data-sched="students" type="button">Download .xlsx</button></div>
+  </div>
+  <h3 class="subhead">Data to edit or re-upload</h3>
+  <div class="exp">
     <div class="card"><h3>Excel workbook</h3><p class="need">One tab per period, plus Master, proctor load and room check. To edit by hand, change the Master tab, then upload the file as your exam sections.</p><button class="btn" id="dlX" type="button">Download .xlsx</button></div>
     <div class="card"><h3>Master CSV</h3><p class="need">One sheet with a Period column. Re-upload it here next time to pick up where you left off.</p><button class="btn" id="dlC" type="button">Download .csv</button><button class="btn" id="cpC" type="button">Copy CSV</button></div>
   </div>
-  <div id="expMsg"></div>
 </section>
 </main>
 </div>
@@ -774,7 +779,10 @@ const L = (() => {
     const hs = h => ({ div: 'HS', half: h, heading: h === 'AM' ? 'High School Schedule' : '', header: [h === 'AM' ? 'Morning Exams:' : 'Afternoon Exams:', ...days.map(d => [dateLabel(dObj(d)), ...timeLines(ss, 'HS', h)].join('\n'))], days, rows: [...['9', '10', '11', '12'].map(g => ({ type: 'exam', label: g + 'th', grade: g, half: h, cells: [] })), { type: 'gym', label: 'Additional Gym Proctor', half: h, cells: [] }, { type: 'support', label: 'Floaters/Library', half: h, cells: [] }] });
     return [{ div: 'MS', half: null, heading: 'Middle School Schedule', header: ['', ...heads], days, rows: [{ type: 'exam', label: msLabel('AM'), half: 'AM', cells: [] }, { type: 'exam', label: msLabel('PM'), half: 'PM', cells: [] }] }, hs('AM'), hs('PM')];
   }
-  function teacherText(r, k) {
+  // Schedule versions: 'teachers' has exams and teachers, 'students' adds rooms, 'full' adds proctors and posts.
+  function teacherText(r, k, mode) {
+    if (mode === 'teachers') return r.teacher;
+    if (mode === 'students') return `${r.teacher} – ${[...new Set(r.rooms.map(x => /^gym$/i.test(x) ? 'Gym' : x || 'Room TBD'))].join(' and ')}`;
     const tks = people(r.teacher).map(key);
     const rooms = r.need > 1 && r.rooms.every((x, i) => r.proctors[i] !== undefined) ? r.rooms : [r.rooms[k]];
     const others = (r.need > 1 ? r.proctors : [r.proctors[k]]).flatMap(names).filter(n => !tks.includes(key(n)));
@@ -782,7 +790,7 @@ const L = (() => {
     const rm = rooms.filter(Boolean).map(x => /^gym$/i.test(x) ? 'Gym' : x).join(' and ') || 'FIND ROOM';
     return `${r.teacher} – ${rm}${others.length ? ' (' + [...new Set(others)].join(', ') + ')' : ''}`;
   }
-  function examCell(state, P, div, grade) {
+  function examCell(state, P, div, grade, mode) {
     const rows = state.rows.filter(r => r.period === P && parseClass(r.cls).div === div && (!grade || parseClass(r.cls).grades.includes(+grade)));
     const order = []; rows.forEach(r => { if (!order.includes(r.cls)) order.push(r.cls); });
     if (div === 'MS') order.sort((a, b) => Math.min(...parseClass(a).grades) - Math.min(...parseClass(b).grades));
@@ -792,7 +800,7 @@ const L = (() => {
       const pc = parseClass(c);
       const subj = c.replace(/^(MS|HS)\s+/, '').replace(/^\d{1,2}(st|nd|rd|th)(\/\d{1,2}(st|nd|rd|th))?\s*/, '');
       lines.push({ t: div === 'MS' ? `${pc.grades.join('/')}th: ${subj}` : subj, u: true });
-      rows.filter(r => r.cls === c).forEach(r => lines.push({ t: teacherText(r, 0) }));
+      rows.filter(r => r.cls === c).forEach(r => lines.push({ t: teacherText(r, 0, mode) }));
     });
     return lines;
   }
@@ -809,7 +817,16 @@ const L = (() => {
     const rank = l => /^\d/.test(l) ? +l[0] : /^floaters/i.test(l) ? 6 : /^extra/i.test(l) ? 7 : /library help/i.test(l) ? 9 : 8;
     return [...groups.entries()].sort((a, b) => rank(a[0]) - rank(b[0])).map(([l, ns]) => ({ t: `${l} – ${ns.join(', ')}` }));
   }
-  function wordLayout(state) {
+  // Drops lines that name staff on floater, library or gym posts. Keeps lines about times or what students do.
+  const noStaff = text => String(text || '').split('\n').filter(l => !(/library coverage/i.test(l) || (supportLine(l.trim()) && !/^\s*students?\b|\d:\d{2}|\d\s*[ap]\.?m/i.test(l)))).join('\n').replace(/\n{3,}/g, '\n\n').trimEnd();
+  // Sections the Word-style schedule has no place for: no period, or a day, half or grade it doesn't show.
+  function notInLayout(state) {
+    const lay = (state.layout && state.layout.length) ? state.layout : defaultLayout(state);
+    return state.rows.filter(r => { const pc = parseClass(r.cls); return !r.period || !lay.some(L => L.div === pc.div && L.days.includes(dayOf(r.period)) && L.rows.some(R => R.type === 'exam' && R.half === halfOf(r.period) && (!R.grade || pc.grades.includes(+R.grade)))); });
+  }
+  function wordLayout(state, mode) {
+    mode = mode || 'full';
+    const full = mode === 'full', tidy = t => full ? t : noStaff(t);
     const ss = state.rules && state.rules.sessions;
     const lay = (state.layout && state.layout.length) ? state.layout : defaultLayout(state);
     const periods = periodsOf(state.rows);
@@ -817,8 +834,9 @@ const L = (() => {
     return lay.map(L => {
       const days = L.days;
       const colMerge = days.map(d => L.div === 'HS' && !!L.half && !hasHS(d + ' ' + L.half));
-      const noteText = d => { const P = d + ' ' + L.half; const note = (state.notes || []).find(n => n.period === P); const lib = (state.slots || []).filter(s => s.period === P && s.name && s.kind === 'library').map(s => s.name); return note ? note.text.replace(/\n\s*\n(\s*\n)+/g, '\n\n').replace(/Library Coverage:.*$/im, lib.length ? 'Library Coverage: ' + lib.join(', ') : 'Library Coverage:') : dateLabel((ss && ss.days || []).find(x => x.day === d) || { day: d }) + '\n\nNo exams scheduled.' + (lib.length ? '\nLibrary Coverage: ' + lib.join(', ') : ''); };
-      const rows = L.rows.map(R => {
+      const noteText = d => tidy(noteFull(d));
+      const noteFull = d => { const P = d + ' ' + L.half; const note = (state.notes || []).find(n => n.period === P); const lib = (state.slots || []).filter(s => s.period === P && s.name && s.kind === 'library').map(s => s.name); return note ? note.text.replace(/\n\s*\n(\s*\n)+/g, '\n\n').replace(/Library Coverage:.*$/im, lib.length ? 'Library Coverage: ' + lib.join(', ') : 'Library Coverage:') : dateLabel((ss && ss.days || []).find(x => x.day === d) || { day: d }) + '\n\nNo exams scheduled.' + (lib.length ? '\nLibrary Coverage: ' + lib.join(', ') : ''); };
+      const rows = L.rows.filter(R => full || !(R.type === 'gym' || R.type === 'support' || (R.type === 'duties' && mode === 'teachers'))).map(R => {
         const cells = days.map((d, j) => {
           if (colMerge[j]) return { merge: true, lines: [] };
           const P = R.half ? d + ' ' + R.half : null;
@@ -828,10 +846,10 @@ const L = (() => {
               const note = (state.notes || []).find(n => n.period === P);
               const lib = (state.slots || []).filter(s => s.period === P && s.name && s.kind === 'library').map(s => s.name);
               const txt = note ? note.text.replace(/Library Coverage:.*$/im, lib.length ? 'Library Coverage: ' + lib.join(', ') : 'Library Coverage:') : (periods.includes(P) ? '' : 'No exams scheduled.');
-              return { merge: true, lines: txt.split('\n').map(t => ({ t })) };
+              return { merge: true, lines: tidy(txt).split('\n').map(t => ({ t })) };
             }
-            const lines = examCell(state, P, L.div, R.grade);
-            if (L.div === 'MS' && !hasHS(P) && periods.includes(P)) { const sl = supportLines(state, P).filter(x => !/^library/i.test(x.t)); if (sl.length) { lines.push({ t: '' }); sl.forEach(x => lines.push(x)); } }
+            const lines = examCell(state, P, L.div, R.grade, mode);
+            if (full && L.div === 'MS' && !hasHS(P) && periods.includes(P)) { const sl = supportLines(state, P).filter(x => !/^library/i.test(x.t)); if (sl.length) { lines.push({ t: '' }); sl.forEach(x => lines.push(x)); } }
             return { lines };
           }
           if ((R.type === 'gym' || R.type === 'support') && P) {
@@ -839,7 +857,9 @@ const L = (() => {
             if (R.type === 'gym') return { lines: [{ t: (state.slots || []).filter(s => s.period === P && s.kind === 'gym' && s.name).map(s => s.name).join(', ') }] };
             return { lines: supportLines(state, P) };
           }
-          return { lines: orig.split('\n').map(t => ({ t, hl: /students (must|will)/i.test(t) })) };
+          // Art & Games style rows list staff after a dash. Students see only what comes before it.
+          const text = R.type === 'duties' && !full ? orig.split('\n').map(l => l.replace(/\s*[–—]\s*.*$|\s+-\s*.*$/, '')).join('\n') : tidy(orig);
+          return { lines: text.split('\n').map(t => ({ t, hl: /students (must|will)/i.test(t) })) };
         });
         return { type: R.type, label: R.type === 'exam' && L.div === 'MS' && R.half ? sessionText(R.label, ss, 'MS', R.half) : R.label, cells };
       });
@@ -1490,7 +1510,7 @@ const L = (() => {
     return out;
   }
 
-  return { baseDay, dayRank, freeDay, setPeriodOrder, uniqueRoster, nameProblems, blocked, periodsFromTemplate, sessionsFromPeriods, periodsFromSessions, sessionsFromLayout, sessionText, timeLines, dateLabel, dayFromDate, timesFromText, esc, normPeriod, parseScheduleGrids, carryCounts, wordLayout, clean, norm, key, base, people, names, parseCSV, csvLine, parseClass, dayOf, halfOf, periodsOf, importExams, importRooms, importRoster, roomModel, assignRooms, checkRooms, parseNotes, parseDuties, assignProctors, load, exportRows, teacherView, placements, fixArrays, checkProctors, schedConfig, schedBlocks, buildSchedule, blockKey, subjOf };
+  return { baseDay, dayRank, freeDay, setPeriodOrder, uniqueRoster, nameProblems, blocked, periodsFromTemplate, sessionsFromPeriods, periodsFromSessions, sessionsFromLayout, sessionText, timeLines, dateLabel, dayFromDate, timesFromText, esc, normPeriod, parseScheduleGrids, carryCounts, wordLayout, notInLayout, clean, norm, key, base, people, names, parseCSV, csvLine, parseClass, dayOf, halfOf, periodsOf, importExams, importRooms, importRoster, roomModel, assignRooms, checkRooms, parseNotes, parseDuties, assignProctors, load, exportRows, teacherView, placements, fixArrays, checkProctors, schedConfig, schedBlocks, buildSchedule, blockKey, subjOf };
 })();
 
 // Made-up people and rooms.
@@ -2138,7 +2158,8 @@ $('saveProj').onclick = () => save(`Exam Room Builder project ${stamp()}.json`, 
 $('openProj').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; try { if (!adopt(JSON.parse(await f.text()))) throw 0; S.sample = false; persist(); render(); } catch (x) { $('saveState').textContent = 'That file isn\'t a project file from this tool'; } e.target.value = ''; });
 $('dlC').onclick = () => save(`Exam rooms and proctors ${stamp()}.csv`, [L.csvLine(['Period', ...HEAD]), ...masterRows().map(L.csvLine)].join('\n'));
 $('cpC').onclick = async () => { try { await navigator.clipboard.writeText([L.csvLine(['Period', ...HEAD]), ...masterRows().map(L.csvLine)].join('\n')); $('expMsg').innerHTML = '<p class="note ok">CSV copied. Paste it into a spreadsheet.</p>'; } catch (e) { $('expMsg').innerHTML = '<p class="note">Copying was blocked in this view.</p>'; } };
-$('dlW').onclick = async () => {
+const SCHED_NAMES = { teachers: 'Exams and Teachers', full: 'Full', students: 'Students' };
+async function downloadSchedule(mode) {
   const msg = $('expMsg');
   try {
     msg.innerHTML = '<p class="note">Building the schedule file.</p>';
@@ -2146,7 +2167,7 @@ $('dlW').onclick = async () => {
     const wb = new ExcelJS.Workbook();
     const thin = { style: 'thin', color: { argb: 'FF000000' } }, border = { top: thin, left: thin, bottom: thin, right: thin };
     const F = (o) => Object.assign({ name: 'Arial', size: 8 }, o);
-    const layout = L.wordLayout(S);
+    const layout = L.wordLayout(S, mode);
     const sheets = {};
     layout.forEach(T => {
       const name = T.div === 'MS' ? 'Middle School' : 'High School';
@@ -2198,9 +2219,13 @@ $('dlW').onclick = async () => {
       (T.colMerge || []).forEach((m, j) => { if (m) { const txt = T.header[j + 1]; ws.mergeCells(start, j + 2, ws.rowCount, j + 2); const c = ws.getCell(start, j + 2); c.value = rich(String(txt).split('\n').map((t, k) => ({ t, b: k === 0 })), { size: 10 }); c.alignment = { wrapText: true, vertical: 'top', horizontal: 'center' }; c.border = {}; } });
     });
     const buf = await wb.xlsx.writeBuffer();
-    await save(`${(S.rules.sessions && S.rules.sessions.title) || 'Exam'} Schedule ${stamp()}.xlsx`.replace(/[^\p{L}\p{N} ._-]/gu, ''), new Uint8Array(buf));
+    await save(`${(S.rules.sessions && S.rules.sessions.title) || 'Exam'} Schedule ${SCHED_NAMES[mode]} ${stamp()}.xlsx`.replace(/[^\p{L}\p{N} ._-]/gu, ''), new Uint8Array(buf));
+    const out = L.notInLayout(S), noRoom = S.rows.filter(r => !out.includes(r) && r.rooms.some(x => !x)).length;
+    if (out.length) msg.insertAdjacentHTML('beforeend', `<p class="note">Left out, because the schedule has no place for ${out.length === 1 ? 'it' : 'them'} (check the period and class name): ${E(out.map(r => `${r.cls}, ${r.teacher}${r.period ? ' (' + r.period + ')' : ''}`).join('; '))}</p>`);
+    if (noRoom && mode !== 'teachers') msg.insertAdjacentHTML('beforeend', `<p class="note">${noRoom} section${noRoom > 1 ? 's have' : ' has'} no room yet. The file says ${mode === 'students' ? '"Room TBD"' : '"FIND ROOM"'} there.</p>`);
   } catch (e) { msg.innerHTML = `<p class="note">${E(e.message || 'The schedule file could not be built.')}</p>`; }
-};
+}
+document.querySelectorAll('[data-sched]').forEach(b => { b.onclick = () => downloadSchedule(b.dataset.sched); });
 $('dlX').onclick = () => {
   if (!window.XLSX) { $('expMsg').innerHTML = '<p class="note">The Excel writer did not load. Use the CSV instead.</p>'; return; }
   const wb = XLSX.utils.book_new(), used = new Set();
