@@ -75,7 +75,8 @@ body:not(.tips) .lead p,body:not(.tips) .card .need,body:not(.tips) .f small,bod
     <a href="#schedule"><i class="mk" id="mk_schedule">3</i><span class="lbl"><b>Schedule</b><small id="st_schedule"></small></span><span class="ct" id="ct_schedule" hidden></span></a>
     <a href="#rooms"><i class="mk" id="mk_rooms">4</i><span class="lbl"><b>Rooms</b><small id="st_rooms"></small></span><span class="ct" id="ct_rooms" hidden></span></a>
     <a href="#proctors"><i class="mk" id="mk_proctors">5</i><span class="lbl"><b>Proctors</b><small id="st_proctors"></small></span><span class="ct" id="ct_proctors" hidden></span></a>
-    <a href="#export"><i class="mk" id="mk_export">6</i><span class="lbl"><b>Export</b><small id="st_export">Excel, CSV, project file</small></span><span class="ct" id="ct_export" hidden></span></a>
+    <a href="#teachers"><i class="mk" id="mk_teachers">6</i><span class="lbl"><b>Teacher view</b><small id="st_teachers"></small></span><span class="ct" id="ct_teachers" hidden></span></a>
+    <a href="#export"><i class="mk" id="mk_export">7</i><span class="lbl"><b>Export</b><small id="st_export">Excel, CSV, project file</small></span><span class="ct" id="ct_export" hidden></span></a>
   </nav>
   <div class="sidefoot">
     <label class="link" for="openProj">Open project file</label>
@@ -176,7 +177,7 @@ table.sess select{width:auto}
     <fieldset class="wide">
       <legend>Exam sessions</legend>
       <div class="f"><label for="s_title">Exam name</label><input type="text" id="s_title" data-sess="title" placeholder="Midterms"><small>Goes in the title and file name of the Word-style Excel export.</small></div>
-      <div class="f"><span class="flab" id="sessDaysLab">Exam days</span><div class="tscroll"><table class="sess" aria-labelledby="sessDaysLab"><thead><tr><th>Date</th><th>Day</th><th>Morning</th><th>Afternoon</th><th><span class="sr">Remove</span></th></tr></thead><tbody id="sessDays"></tbody></table></div><button class="btn" id="addDay" type="button">Add a day</button><small>Check which divisions test in each session. The Schedule step builds from these sessions.</small></div>
+      <div class="f"><span class="flab" id="sessDaysLab">Exam days</span><div class="tscroll"><table class="sess" aria-labelledby="sessDaysLab"><thead><tr><th>Date</th><th>Day</th><th>Morning</th><th>Afternoon</th><th><span class="sr">Remove</span></th></tr></thead><tbody id="sessDays"></tbody></table></div><button class="btn" id="addDay" type="button">Add a day</button><small>Check which divisions test in each session. The Schedule step builds from these sessions. If a weekday comes up twice, the second is named Mon2 (or Tue2, and so on). In rules and notes, Mon means every Monday, Mon1 only the first and Mon2 only the second.</small></div>
       <div class="f"><span class="flab" id="sessTimesLab">Times</span><div class="tscroll"><table class="sess" aria-labelledby="sessTimesLab"><thead><tr><th>Session</th><th>Starts</th><th>Extended time starts</th><th>Ends</th><th>Note under the times</th></tr></thead><tbody id="sessTimes"></tbody></table></div><small>Ends is when extended time ends. Loading a Word schedule fills in its dates and times.</small></div>
     </fieldset>
     <fieldset>
@@ -362,18 +363,52 @@ td input[type=number]{width:4.2em;padding:6px}
 </section>
 
 <style>
+.tfind{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:0 0 14px;font-size:13px;color:var(--mute)}
+.tfind i{display:inline-block;width:14px;height:14px;border:1px solid var(--line);border-radius:4px;vertical-align:-2px;margin-right:6px}
+.tfind input{width:min(100%,280px)}
+.tv{border-collapse:separate;border-spacing:0}
+.tv th,.tv td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+.tv th small{display:block;font-weight:400;font-size:12px}
+.tv th:first-child,.tv td:first-child{position:sticky;left:0;z-index:1;background:var(--bg)}
+.tv td{font-size:13px;line-height:1.35;min-width:10.5em}
+.tv td.who{font-size:14px;font-weight:600;min-width:8em}
+.tv td.n{min-width:0;text-align:left}
+.tv td small{display:block;font-weight:400;font-size:12px;color:var(--mute)}
+.tv .job b{display:block;font-weight:600}
+.tv .job+.job{margin-top:6px}
+.tv td.own{background:var(--coz)}
+.tv td.work{background:var(--zone)}
+.tv td.off{background:repeating-linear-gradient(135deg,var(--zone) 0 4px,transparent 4px 8px);color:var(--mute)}
+.tv td.free{color:var(--mute)}
+.tv td.bad{background:var(--errz)}
+.tv td.bad .clash,.tv .total.flag{color:var(--err);font-weight:600}
+</style>
+<section id="teachers" class="band" hidden>
+  <div class="lead"><div><h2>Teacher view</h2><p>One row per person, one column per period: where each person is and what they're doing. To change something, go to the Rooms or Proctors step.</p></div></div>
+  <div id="teachNote"></div>
+  <div class="tfind"><label class="sr" for="teachFind">Find a person</label><input type="text" id="teachFind" placeholder="Find a person" autocomplete="off"><span><i style="background:var(--coz)"></i>Own exam</span><span><i style="background:var(--zone)"></i>Proctoring or other post</span><span><i style="background:repeating-linear-gradient(135deg,var(--line) 0 4px,transparent 4px 8px)"></i>Unavailable</span></div>
+  <div class="scroll"><table class="tv" id="teachTable"></table></div>
+</section>
+
+<style>
 .exp{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
 .exp pre{background:var(--zone);padding:12px;border-radius:6px;font-size:12.5px;max-height:240px;margin:0}
-#expMsg{margin-top:14px}
 </style>
 <section id="export" class="band" hidden>
-  <div class="lead"><div><h2>Export</h2><p>The workbook has one tab per period, a Master tab, the proctor load and the room check. Columns: Class, Teacher, # of Students, Main Classroom, Room, Proctor.</p></div></div>
+  <div class="lead"><div><h2>Export</h2><p>The three schedules are laid out like your Word schedule: Middle School and High School sheets, with days across the top. The workbook and CSV hold the same plan as rows you can edit and upload again.</p></div></div>
+  <div id="expStale"></div>
+  <div id="expMsg"></div>
+  <h3 class="subhead">Schedules to share</h3>
   <div class="exp">
-    <div class="card"><h3>Schedule, Word layout</h3><p class="need">An Excel file laid out like your Word schedule: Middle School and High School sheets, days across the top, each exam with its teachers, rooms and proctors.</p><button class="btn pri" id="dlW" type="button">Download schedule .xlsx</button></div>
-    <div class="card"><h3>Excel workbook</h3><p class="need">One tab per period, plus Master, proctor load and room check.</p><button class="btn" id="dlX" type="button">Download .xlsx</button></div>
+    <div class="card"><h3>Exams and teachers</h3><p class="prev">Each exam and its teachers. No rooms, proctors or floaters.</p><button class="btn pri" data-sched="teachers" type="button">Download .xlsx</button></div>
+    <div class="card"><h3>Everything</h3><p class="prev">Exams, teachers, rooms, proctors, floaters, library and gym.</p><button class="btn pri" data-sched="full" type="button">Download .xlsx</button></div>
+    <div class="card"><h3>For students</h3><p class="prev">Exams, teachers and rooms. No proctors, floaters or other staff posts.</p><button class="btn pri" data-sched="students" type="button">Download .xlsx</button></div>
+  </div>
+  <h3 class="subhead">Data to edit or re-upload</h3>
+  <div class="exp">
+    <div class="card"><h3>Excel workbook</h3><p class="need">One tab per period, plus Master, proctor load and room check. To edit by hand, change the Master tab, then upload the file as your exam sections.</p><button class="btn" id="dlX" type="button">Download .xlsx</button></div>
     <div class="card"><h3>Master CSV</h3><p class="need">One sheet with a Period column. Re-upload it here next time to pick up where you left off.</p><button class="btn" id="dlC" type="button">Download .csv</button><button class="btn" id="cpC" type="button">Copy CSV</button></div>
   </div>
-  <div id="expMsg"></div>
 </section>
 </main>
 </div>
@@ -427,13 +462,29 @@ const L = (() => {
   const DAYS = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' };
   function normPeriod(p) {
     p = String(p || '').trim(); if (!p) return '';
-    const d = (p.match(/\b(mon|tue|wed|thu|fri|sat|sun)[a-z]*/i) || [])[1];
+    const dm = p.match(/\b(mon|tue|wed|thu|fri|sat|sun)[a-z]*([1-9](?![\d:]))?/i) || [], d = dm[1], wk = dm[2] > 1 ? dm[2] : '';
     const h = /\b(pm|afternoon)\b/i.test(p) ? 'PM' : /\b(am|morning)\b/i.test(p) ? 'AM' : '';
-    return d && h ? DAYS[d.toLowerCase()] + ' ' + h : p;
+    return d && h ? DAYS[d.toLowerCase()] + wk + ' ' + h : p;
   }
   const dayOf = p => String(p).trim().split(/\s+/)[0] || p;
   const halfOf = p => /pm|afternoon/i.test(p) ? 'PM' : 'AM';
-  function periodsOf(rows) { const s = []; rows.forEach(r => { if (r.period && !s.includes(r.period)) s.push(r.period); }); const D = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']; if (s.every(p => /^(Mon|Tue|Wed|Thu|Fri) (AM|PM)$/.test(p))) s.sort((a, b) => D.indexOf(a.slice(0, 3)) - D.indexOf(b.slice(0, 3)) || a.localeCompare(b)); return s; }
+  // When a weekday comes up twice in an exam window, the second one is Mon2, the third Mon3.
+  const WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+  const baseDay = d => String(d).replace(/\d+$/, '');
+  const dayRank = d => (+(String(d).match(/\d+$/) || [1])[0] - 1) * 10 + WEEK.indexOf(baseDay(d));
+  const freeDay = (w, taken) => { let d = w, i = 2; while (taken.includes(d)) d = w + i++; return d; };
+  // Words that describe a period. "Mon" fits every Monday, "Mon1" only the first, "Mon2" only the second.
+  function periodWords(P) { const d = dayOf(P).toLowerCase(), h = halfOf(P); return [d, baseDay(d), ...(/\d$/.test(d) ? [] : [d + '1']), h.toLowerCase(), h === 'AM' ? 'morning' : 'afternoon', ...String(P).toLowerCase().split(/\s+/)]; }
+  const specWords = x => String(x).toLowerCase().trim().replace(/\b(mon|tue|wed|thu|fri|sat|sun)[a-z]*/g, '$1').split(/\s+/).filter(Boolean);
+  const specHit = (x, P) => { const w = specWords(x), have = periodWords(P); return w.length > 0 && w.every(t => have.includes(t)); };
+  let periodOrder = [];
+  function setPeriodOrder(names) { periodOrder = names; }
+  function periodsOf(rows) {
+    const s = []; rows.forEach(r => { if (r.period && !s.includes(r.period)) s.push(r.period); });
+    if (s.every(p => periodOrder.includes(p))) s.sort((a, b) => periodOrder.indexOf(a) - periodOrder.indexOf(b));
+    else if (s.every(p => /^(Mon|Tue|Wed|Thu|Fri)\d? (AM|PM)$/.test(p))) s.sort((a, b) => dayRank(dayOf(a)) - dayRank(dayOf(b)) || halfOf(a).localeCompare(halfOf(b)));
+    return s;
+  }
 
   function importExams(text) {
     const { head, rows } = table(text);
@@ -448,8 +499,8 @@ const L = (() => {
     const out = [], support = []; let id = 0;
     for (const r of rows) {
       if (Object.values(r).some(v => /^(person|name)$/i.test(String(v).trim()))) break;
-      const t = r[cT] || '', p = normPeriod(cP ? r[cP] : ''), c = r[cC] || '';
-      const px = cX ? String(r[cX] || '').trim() : '';
+      let t = r[cT] || ''; const p = normPeriod(cP ? r[cP] : ''), c = r[cC] || '';
+      const px = cX ? String(r[cX] || '').trim().replace(/^needed$/i, '') : '';
       if (/floater|library|gym proctor|additional gym|support post/i.test(c + ' ' + t) && !/\d{1,2}(st|nd|rd|th)\b/.test(c)) {
         if (p && px) { const label = [c, t].map(x => x.trim()).filter(Boolean).join(', '); const kind = /library/i.test(label) ? 'library' : /gym/i.test(label) ? 'gym' : 'float'; support.push({ id: `${p}|imp|${support.length}`, period: p, kind, label, floors: (label.match(/\d/g) || []), name: px, locked: !!px }); }
         continue;
@@ -462,6 +513,16 @@ const L = (() => {
       if (px && rooms.length > 1 && /\(\s*room/i.test(px)) px.split(/\s*;\s*/).forEach(seg => { const m = seg.match(/^(.*?)\(\s*room\s*([^)]+)\)/i); if (m) { const i = rooms.findIndex(x => norm(x) === norm(m[2])); if (i >= 0) procs[i] = m[1].trim(); } });
       else if (px && rooms.length > 1) { const nm = px.split(/\s*(?:;|,)\s*/); procs = rooms.map((_, i) => nm[i] || ''); }
       else procs = [px];
+      // The Master export writes a split section as "Name (part 1)", "Name (part 2)". Join the parts again.
+      const pt = t.match(/^(.*?)\s*\(part (\d+)\)\s*$/i), prev = out[out.length - 1];
+      if (pt) {
+        t = pt[1];
+        if (+pt[2] > 1 && prev && prev.need === +pt[2] - 1 && prev.period === p && prev.cls === c.trim() && prev.teacher === t.trim()) {
+          const n = num(cN ? r[cN] : ''); if (n != null) prev.n = (prev.n || 0) + n;
+          prev.need++; prev.rooms.push(rooms[0]); prev.lockR.push(!!rooms[0]); prev.proctors.push(procs[0]); prev.lockP.push(!!procs[0]);
+          continue;
+        }
+      }
       out.push({ id: 'r' + (id++), period: p, cls: c.trim(), teacher: t.trim(), n: num(cN ? r[cN] : ''), main: cM ? clean(r[cM]) : '', need: rooms.length, rooms, lockR: rooms.map(x => !!x), proctors: procs, lockP: procs.map(x => !!x) });
     }
     if (!out.length) throw new Error('No exam rows found. Each row needs a class and teacher.');
@@ -526,12 +587,14 @@ const L = (() => {
     const supportRooms = listSet((rules || {}).supportRooms);
     const out = { rows: [], support: [], duties: [], layout: [], notes: [] };
     let div = 'MS';
+    const datesOf = {};
+    const dayCode = (w, head) => { const m = /(\d{1,2}\/\d{1,2})/.exec(String(head).split('\n')[0]); if (!m) return w; const l = datesOf[w] || (datesOf[w] = []); if (!l.includes(m[1])) l.push(m[1]); const i = l.indexOf(m[1]); return i ? w + (i + 1) : w; };
     tables.forEach(tb => {
       if (/middle/i.test(tb.heading || '')) div = 'MS'; else if (/high|upper/i.test(tb.heading || '')) div = 'HS';
       const g = tb.rows; if (!g.length) return;
       const hr = g.findIndex(r => r.filter(c => DAYRX.test(String(c).split('\n')[0])).length >= 2);
       if (hr < 0) return;
-      const dayCols = g[hr].map((c, i) => ({ i, day: (String(c).match(DAYRX) || [])[0], head: String(c) })).filter(x => x.day && x.i > 0).map(x => ({ ...x, day: normPeriod(x.day + ' am').split(' ')[0] }));
+      const dayCols = g[hr].map((c, i) => ({ i, day: (String(c).match(DAYRX) || [])[0], head: String(c) })).filter(x => x.day && x.i > 0).map(x => ({ ...x, day: dayCode(normPeriod(x.day + ' am').split(' ')[0], x.head) }));
       const tableHalf = /afternoon/i.test(g[hr][0] + ' ' + (tb.heading || '')) ? 'PM' : /morning/i.test(g[hr][0]) ? 'AM' : null;
       const L = { div, half: tableHalf, heading: tb.heading || '', header: g[hr].slice(), days: dayCols.map(d => d.day), rows: [] };
       const seen = new Set();
@@ -574,7 +637,6 @@ const L = (() => {
   }
 
   // ---------- Exam sessions (days, dates, divisions, times) ----------
-  const WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
   const FULLDAY = { Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday' };
   const TKEYS = ['MS AM', 'MS PM', 'HS AM', 'HS PM'];
   function sessionsFromPeriods(text, title) {
@@ -603,7 +665,7 @@ const L = (() => {
     const e = rangeText(t.ext, t.end); if (e) out.push(`(Extended time from ${e})`);
     return out;
   }
-  function dateLabel(d) { const name = FULLDAY[d.day] || d.day; const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d.date || ''); return m ? `${name}, ${+m[2]}/${+m[3]}` : name; }
+  function dateLabel(d) { const wk = (String(d.day).match(/\d+$/) || [''])[0], name = (FULLDAY[baseDay(d.day)] || d.day) + (wk && !d.date ? ` (week ${wk})` : ''); const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d.date || ''); return m ? `${name}, ${+m[2]}/${+m[3]}` : name; }
   // Read "9:30 - 11:00 a.m." style text into 24-hour "HH:MM" values.
   function to24(hm, ap) { let [h, m] = hm.split(':').map(Number); if (ap === 'p' && h < 12) h += 12; if (ap === 'a' && h === 12) h = 0; return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'); }
   function guessAp(hm, endHm, endAp) { const h = +hm.split(':')[0] % 12, eh = +endHm.split(':')[0] % 12; return h > eh ? (endAp === 'p' ? 'a' : 'p') : endAp; }
@@ -631,7 +693,7 @@ const L = (() => {
   function sessionsFromLayout(layout, rows, prev) {
     const s = sessionsFromPeriods('', prev && prev.title);
     const ps = periodsOf(rows || []);
-    const days = [...new Set([...((layout || [])[0] || {}).days || [], ...ps.map(dayOf)])].filter(d => WEEK.includes(d)).sort((a, b) => WEEK.indexOf(a) - WEEK.indexOf(b));
+    const days = [...new Set([...((layout || [])[0] || {}).days || [], ...ps.map(dayOf)])].filter(d => WEEK.includes(baseDay(d))).sort((a, b) => dayRank(a) - dayRank(b));
     days.forEach(day => {
       const d = { day, date: '', AM: [], PM: [] };
       ['AM', 'PM'].forEach(h => ['MS', 'HS'].forEach(div => { if ((rows || []).some(r => r.period === day + ' ' + h && parseClass(r.cls).div === div)) d[h].push(div); }));
@@ -645,10 +707,10 @@ const L = (() => {
     return s;
   }
   // Swap in session dates and times on exam headings (used on imported Word layouts).
-  function sessionText(text, s, div, half) {
+  function sessionText(text, s, div, half, day) {
     if (!s) return text;
     let out = String(text || '');
-    out = out.replace(/\b(Monday|Tuesday|Wednesday|Thursday|Friday)(,\s*\d{1,2}\/\d{1,2})?/g, (all, name) => { const code = Object.keys(FULLDAY).find(k => FULLDAY[k] === name); const d = (s.days || []).find(x => x.day === code); return d && d.date ? dateLabel(d) : all; });
+    out = out.replace(/\b(Monday|Tuesday|Wednesday|Thursday|Friday)(,\s*\d{1,2}\/\d{1,2})?/g, (all, name) => { const code = Object.keys(FULLDAY).find(k => FULLDAY[k] === name); const d = (s.days || []).find(x => x.day === (day && baseDay(day) === code ? day : code)); return d && d.date ? dateLabel(d) : all; });
     const t = (s.times || {})[div + ' ' + half];
     if (!t || !t.start || !t.end) return out;
     const lines = timeLines(s, div, half);
@@ -665,8 +727,7 @@ const L = (() => {
     const cfg = schedConfig(rules), tog = cfg.together;
     const order = cfg.periods.map(p => p.name);
     const sessDays = [...new Set(cfg.periods.map(p => p.day))];
-    const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
-    const tplDays = [...new Set(tplRows.filter(r => r.period).map(r => dayOf(r.period)))].sort((a, b) => DAYS.indexOf(a) - DAYS.indexOf(b));
+    const tplDays = [...new Set(tplRows.filter(r => r.period).map(r => dayOf(r.period)))].sort((a, b) => dayRank(a) - dayRank(b));
     const shift = tplDays.some(d => !sessDays.includes(d)) && sessDays.length > 0;
     const dayMap = {}; tplDays.forEach((d, i) => { dayMap[d] = shift ? (sessDays[i] || d) : d; });
     const mapP = p => { const d = dayOf(p); return (dayMap[d] || d) + ' ' + halfOf(p); };
@@ -718,7 +779,10 @@ const L = (() => {
     const hs = h => ({ div: 'HS', half: h, heading: h === 'AM' ? 'High School Schedule' : '', header: [h === 'AM' ? 'Morning Exams:' : 'Afternoon Exams:', ...days.map(d => [dateLabel(dObj(d)), ...timeLines(ss, 'HS', h)].join('\n'))], days, rows: [...['9', '10', '11', '12'].map(g => ({ type: 'exam', label: g + 'th', grade: g, half: h, cells: [] })), { type: 'gym', label: 'Additional Gym Proctor', half: h, cells: [] }, { type: 'support', label: 'Floaters/Library', half: h, cells: [] }] });
     return [{ div: 'MS', half: null, heading: 'Middle School Schedule', header: ['', ...heads], days, rows: [{ type: 'exam', label: msLabel('AM'), half: 'AM', cells: [] }, { type: 'exam', label: msLabel('PM'), half: 'PM', cells: [] }] }, hs('AM'), hs('PM')];
   }
-  function teacherText(r, k) {
+  // Schedule versions: 'teachers' has exams and teachers, 'students' adds rooms, 'full' adds proctors and posts.
+  function teacherText(r, k, mode) {
+    if (mode === 'teachers') return r.teacher;
+    if (mode === 'students') return `${r.teacher} – ${[...new Set(r.rooms.map(x => /^gym$/i.test(x) ? 'Gym' : x || 'Room TBD'))].join(' and ')}`;
     const tks = people(r.teacher).map(key);
     const rooms = r.need > 1 && r.rooms.every((x, i) => r.proctors[i] !== undefined) ? r.rooms : [r.rooms[k]];
     const others = (r.need > 1 ? r.proctors : [r.proctors[k]]).flatMap(names).filter(n => !tks.includes(key(n)));
@@ -726,7 +790,7 @@ const L = (() => {
     const rm = rooms.filter(Boolean).map(x => /^gym$/i.test(x) ? 'Gym' : x).join(' and ') || 'FIND ROOM';
     return `${r.teacher} – ${rm}${others.length ? ' (' + [...new Set(others)].join(', ') + ')' : ''}`;
   }
-  function examCell(state, P, div, grade) {
+  function examCell(state, P, div, grade, mode) {
     const rows = state.rows.filter(r => r.period === P && parseClass(r.cls).div === div && (!grade || parseClass(r.cls).grades.includes(+grade)));
     const order = []; rows.forEach(r => { if (!order.includes(r.cls)) order.push(r.cls); });
     if (div === 'MS') order.sort((a, b) => Math.min(...parseClass(a).grades) - Math.min(...parseClass(b).grades));
@@ -736,7 +800,7 @@ const L = (() => {
       const pc = parseClass(c);
       const subj = c.replace(/^(MS|HS)\s+/, '').replace(/^\d{1,2}(st|nd|rd|th)(\/\d{1,2}(st|nd|rd|th))?\s*/, '');
       lines.push({ t: div === 'MS' ? `${pc.grades.join('/')}th: ${subj}` : subj, u: true });
-      rows.filter(r => r.cls === c).forEach(r => lines.push({ t: teacherText(r, 0) }));
+      rows.filter(r => r.cls === c).forEach(r => lines.push({ t: teacherText(r, 0, mode) }));
     });
     return lines;
   }
@@ -753,7 +817,16 @@ const L = (() => {
     const rank = l => /^\d/.test(l) ? +l[0] : /^floaters/i.test(l) ? 6 : /^extra/i.test(l) ? 7 : /library help/i.test(l) ? 9 : 8;
     return [...groups.entries()].sort((a, b) => rank(a[0]) - rank(b[0])).map(([l, ns]) => ({ t: `${l} – ${ns.join(', ')}` }));
   }
-  function wordLayout(state) {
+  // Drops lines that name staff on floater, library or gym posts. Keeps lines about times or what students do.
+  const noStaff = text => String(text || '').split('\n').filter(l => !(/library coverage/i.test(l) || (supportLine(l.trim()) && !/^\s*students?\b|\d:\d{2}|\d\s*[ap]\.?m/i.test(l)))).join('\n').replace(/\n{3,}/g, '\n\n').trimEnd();
+  // Sections the Word-style schedule has no place for: no period, or a day, half or grade it doesn't show.
+  function notInLayout(state) {
+    const lay = (state.layout && state.layout.length) ? state.layout : defaultLayout(state);
+    return state.rows.filter(r => { const pc = parseClass(r.cls); return !r.period || !lay.some(L => L.div === pc.div && L.days.includes(dayOf(r.period)) && L.rows.some(R => R.type === 'exam' && R.half === halfOf(r.period) && (!R.grade || pc.grades.includes(+R.grade)))); });
+  }
+  function wordLayout(state, mode) {
+    mode = mode || 'full';
+    const full = mode === 'full', tidy = t => full ? t : noStaff(t);
     const ss = state.rules && state.rules.sessions;
     const lay = (state.layout && state.layout.length) ? state.layout : defaultLayout(state);
     const periods = periodsOf(state.rows);
@@ -761,8 +834,9 @@ const L = (() => {
     return lay.map(L => {
       const days = L.days;
       const colMerge = days.map(d => L.div === 'HS' && !!L.half && !hasHS(d + ' ' + L.half));
-      const noteText = d => { const P = d + ' ' + L.half; const note = (state.notes || []).find(n => n.period === P); const lib = (state.slots || []).filter(s => s.period === P && s.name && s.kind === 'library').map(s => s.name); return note ? note.text.replace(/\n\s*\n(\s*\n)+/g, '\n\n').replace(/Library Coverage:.*$/im, lib.length ? 'Library Coverage: ' + lib.join(', ') : 'Library Coverage:') : dateLabel((ss && ss.days || []).find(x => x.day === d) || { day: d }) + '\n\nNo exams scheduled.' + (lib.length ? '\nLibrary Coverage: ' + lib.join(', ') : ''); };
-      const rows = L.rows.map(R => {
+      const noteText = d => tidy(noteFull(d));
+      const noteFull = d => { const P = d + ' ' + L.half; const note = (state.notes || []).find(n => n.period === P); const lib = (state.slots || []).filter(s => s.period === P && s.name && s.kind === 'library').map(s => s.name); return note ? note.text.replace(/\n\s*\n(\s*\n)+/g, '\n\n').replace(/Library Coverage:.*$/im, lib.length ? 'Library Coverage: ' + lib.join(', ') : 'Library Coverage:') : dateLabel((ss && ss.days || []).find(x => x.day === d) || { day: d }) + '\n\nNo exams scheduled.' + (lib.length ? '\nLibrary Coverage: ' + lib.join(', ') : ''); };
+      const rows = L.rows.filter(R => full || !(R.type === 'gym' || R.type === 'support' || (R.type === 'duties' && mode === 'teachers'))).map(R => {
         const cells = days.map((d, j) => {
           if (colMerge[j]) return { merge: true, lines: [] };
           const P = R.half ? d + ' ' + R.half : null;
@@ -772,10 +846,10 @@ const L = (() => {
               const note = (state.notes || []).find(n => n.period === P);
               const lib = (state.slots || []).filter(s => s.period === P && s.name && s.kind === 'library').map(s => s.name);
               const txt = note ? note.text.replace(/Library Coverage:.*$/im, lib.length ? 'Library Coverage: ' + lib.join(', ') : 'Library Coverage:') : (periods.includes(P) ? '' : 'No exams scheduled.');
-              return { merge: true, lines: txt.split('\n').map(t => ({ t })) };
+              return { merge: true, lines: tidy(txt).split('\n').map(t => ({ t })) };
             }
-            const lines = examCell(state, P, L.div, R.grade);
-            if (L.div === 'MS' && !hasHS(P) && periods.includes(P)) { const sl = supportLines(state, P).filter(x => !/^library/i.test(x.t)); if (sl.length) { lines.push({ t: '' }); sl.forEach(x => lines.push(x)); } }
+            const lines = examCell(state, P, L.div, R.grade, mode);
+            if (full && L.div === 'MS' && !hasHS(P) && periods.includes(P)) { const sl = supportLines(state, P).filter(x => !/^library/i.test(x.t)); if (sl.length) { lines.push({ t: '' }); sl.forEach(x => lines.push(x)); } }
             return { lines };
           }
           if ((R.type === 'gym' || R.type === 'support') && P) {
@@ -783,11 +857,13 @@ const L = (() => {
             if (R.type === 'gym') return { lines: [{ t: (state.slots || []).filter(s => s.period === P && s.kind === 'gym' && s.name).map(s => s.name).join(', ') }] };
             return { lines: supportLines(state, P) };
           }
-          return { lines: orig.split('\n').map(t => ({ t, hl: /students (must|will)/i.test(t) })) };
+          // Art & Games style rows list staff after a dash. Students see only what comes before it.
+          const text = R.type === 'duties' && !full ? orig.split('\n').map(l => l.replace(/\s*[–—]\s*.*$|\s+-\s*.*$/, '')).join('\n') : tidy(orig);
+          return { lines: text.split('\n').map(t => ({ t, hl: /students (must|will)/i.test(t) })) };
         });
         return { type: R.type, label: R.type === 'exam' && L.div === 'MS' && R.half ? sessionText(R.label, ss, 'MS', R.half) : R.label, cells };
       });
-      const header = L.header.slice(0, days.length + 1).map((h, i) => sessionText(i && colMerge[i - 1] ? noteText(days[i - 1]) : h, ss, L.div, i && colMerge[i - 1] ? null : L.half));
+      const header = L.header.slice(0, days.length + 1).map((h, i) => sessionText(i && colMerge[i - 1] ? noteText(days[i - 1]) : h, ss, L.div, i && colMerge[i - 1] ? null : L.half, i ? days[i - 1] : null));
       return { div: L.div, heading: L.heading, header, colMerge, rows };
     });
   }
@@ -865,7 +941,7 @@ const L = (() => {
   function lineRules(txt) {
     return String(txt || '').split('\n').map(l => l.split('|').map(x => x.trim())).filter(a => a.length >= 2 && a[0]);
   }
-  const periodHit = (spec, P) => String(spec).split(',').map(x => x.trim()).filter(Boolean).some(x => normPeriod(x).toLowerCase() === String(P).toLowerCase() || (x.split(/\s+/).every(t => [dayOf(P).toLowerCase(), halfOf(P).toLowerCase()].includes(t.toLowerCase()))));
+  const periodHit = (spec, P) => String(spec || '').split(',').some(x => specHit(x, P));
   function gymExtras(rules, P) { return lineRules(rules.gymExtraClasses).filter(a => periodHit(a[0], P)).map(a => ({ cls: a[1], who: (a[2] || '').split(',').map(key).filter(Boolean) })); }
   function blocked(rules, P) { const m = new Map(); lineRules(rules.blockedRooms).filter(a => periodHit(a[0], P)).forEach(a => String(a[1] || '').split(/[,\s]+/).map(norm).filter(Boolean).forEach(k => m.set(k, a[2] || 'blocked'))); return m; }
   function roomModel(rooms, rules) {
@@ -1043,8 +1119,8 @@ const L = (() => {
       let m;
       if ((m = l.match(/^together\s*:?\s*(.+)$/i))) together.push(m[1].split(',').map(s => s.trim().toLowerCase()).filter(Boolean));
       else if ((m = l.match(/^teacher\s+max\s+(\d+)\s*(.*?)\s*(?:per\s+day|a\s+day|on\s+(.+))$/i))) maxes.push({ n: +m[1], subj: m[2].replace(/^exams?$/i, '').trim().toLowerCase(), when: m[3] ? m[3].trim().toLowerCase() : null, line: l });
-      else if ((m = l.match(/^(?:must\s+)?(.+?)\s+in\s+(.+)$/i))) pins.push({ x: m[1].trim(), w: m[2].trim(), line: l });
       else if ((m = l.match(/^(must\s+)?(.+?)\s+not\s+(?:on\s+|in\s+)?(.+)$/i))) nots.push({ must: !!m[1], x: m[2].trim(), w: m[3].trim(), line: l });
+      else if ((m = l.match(/^(?:must\s+)?(.+?)\s+in\s+(.+)$/i))) pins.push({ x: m[1].trim(), w: m[2].trim(), line: l });
       else bad.push(l);
     });
     return { periods, days, together, pins, nots, maxes, bad };
@@ -1054,10 +1130,9 @@ const L = (() => {
     if (w === 'last day') return p.day === cfg.days[cfg.days.length - 1];
     if (w === 'first day') return p.day === cfg.days[0];
     if (p.name.toLowerCase() === w) return true;
-    const toks = [p.day.toLowerCase(), p.half.toLowerCase(), ...p.name.toLowerCase().split(/\s+/)];
-    return w.split(/\s+/).every(t => toks.includes(t));
+    return specHit(w, p.name);
   }
-  const matchDay = (w, day, cfg) => { w = String(w).toLowerCase(); if (w === 'last day') return day === cfg.days[cfg.days.length - 1]; if (w === 'first day') return day === cfg.days[0]; return w.split(/\s+/).includes(day.toLowerCase()); };
+  const matchDay = (w, day, cfg) => { w = String(w).toLowerCase(); if (w === 'last day') return day === cfg.days[cfg.days.length - 1]; if (w === 'first day') return day === cfg.days[0]; const have = periodWords(day); return specWords(w).some(t => have.includes(t)); };
   const subjOf = cls => String(cls).replace(/\b(MS|HS)\b/g, '').replace(/\d{1,2}(st|nd|rd|th)/gi, '').replace(/^[\s\/]+/, '').trim().toLowerCase();
   function blockKey(cls, together) { const pc = parseClass(cls); const s = subjOf(cls); const g = (together || []).findIndex(grp => grp.some(t => s.includes(t))); return pc.div + '|' + pc.grades.join('/') + '|' + (g >= 0 ? 'T' + g : s); }
   function schedBlocks(rows, cfg) {
@@ -1085,6 +1160,9 @@ const L = (() => {
     const tn = new Map(); state.rows.forEach(r => people(r.teacher).forEach(t => tn.set(key(t), t)));
     const notes = [];
     if (cfg.bad.length) notes.push('Rules I could not read: ' + cfg.bad.join('; '));
+    const noExam = x => !B.some(b => b.label.toLowerCase().includes(x.toLowerCase()));
+    [...cfg.pins.filter(r => noExam(r.x)), ...cfg.nots.filter(r => noExam(r.x) && !tn.has(key(r.x)))].forEach(r => notes.push(`This rule does nothing, because no exam or teacher matches "${r.x}": ${r.line}`));
+    cfg.nots.filter(r => !P.some(p => matchW(r.w, p, cfg))).forEach(r => notes.push(`This rule does nothing, because no session matches "${r.w}": ${r.line}`));
     B.forEach(b => {
       b.dom = P.map((p, i) => i).filter(i => P[i].divs.includes(b.div));
       b.soft = P.map(() => 0); b.why = P.map(() => []);
@@ -1169,7 +1247,7 @@ const L = (() => {
   function parseDuties(txt) {
     return String(txt || '').split('\n').map(l => l.split('|').map(s => s.trim())).filter(a => a.length >= 3 && a[0]).map(a => ({ day: a[0], label: a[1], names: a[2].split(',').map(s => s.trim()).filter(Boolean) }));
   }
-  const unavail = (u, P) => { const w = [dayOf(P).toLowerCase(), halfOf(P).toLowerCase(), ...String(P).toLowerCase().split(/\s+/)]; return u.some(x => x.split(/\s+/).every(t => w.includes(t))); };
+  const unavail = (u, P) => u.some(x => specHit(x, P));
 
   function proctorModel(state, rules) {
     const { M, gk } = roomModel(state.rooms, rules);
@@ -1206,7 +1284,7 @@ const L = (() => {
         if (nx && comb && fc.get(f) <= comb && fc.get(nx) <= comb && Math.abs(nx - f) === 1) { slots.push({ id: `${P}|float|${f}-${nx}`, period: P, kind: 'float', label: `Floater, floors ${f} and ${nx}`, floors: [f, nx] }); i++; }
         else slots.push({ id: `${P}|float|${f}`, period: P, kind: 'float', label: `Floater, floor ${f}`, floors: [f] });
       }
-      const libOpen = !String(rules.libraryClosed || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean).includes(P.toLowerCase());
+      const libOpen = !periodHit(rules.libraryClosed, P);
       if (libOpen) for (let i = 0; i < libN; i++) slots.push({ id: `${P}|lib|${i}`, period: P, kind: 'library', label: 'Library staff' });
     }
     return { slots, cover, own, notes, coteach };
@@ -1228,6 +1306,9 @@ const L = (() => {
       if (!(o && o.locked && o.name) && s.kind !== 'room') { const j = spare.findIndex(x => x.period === s.period && x.kind === s.kind && (s.kind !== 'float' || !x.floors || !x.floors.length || (s.floors || []).some(f => x.floors.includes(f)))); if (j >= 0) { o = spare[j]; spare.splice(j, 1); } }
       if (o && o.locked && o.name) { s.locked = true; const p = byK.get(key(o.name)); s.name = o.name; if (p) take(p, s); }
     });
+    // Locked posts beyond what the rules ask for (a third library person, say) stay too.
+    const used = periodsOf(state.rows);
+    spare.filter(o => o.kind !== 'extra' && used.includes(o.period)).forEach(o => { const s = { ...o }; slots.push(s); const p = byK.get(key(o.name)); if (p) take(p, s); });
     const coUsed = new Set();
     slots.forEach(s => { if (s.kind !== 'room' || s.name) return; const ck = coteach.get(s.pid); if (!ck || coUsed.has(ck + '|' + s.period)) return; const p = byK.get(ck); s.name = p ? p.name : ck; s.co = true; coUsed.add(ck + '|' + s.period); });
     (state.slots || []).filter(o => o.kind === 'extra' && o.locked && o.name).forEach(o => { const s = { ...o }; slots.push(s); const p = byK.get(key(o.name)); if (p && !p.busy.has(s.period)) take(p, s); });
@@ -1318,12 +1399,52 @@ const L = (() => {
   }
 
 
+  // Where each person is in each period. Covers the roster plus anyone named in the plan who isn't on it.
+  // Each job is { kind: 'own' | 'coteach' | 'work', what, where, note }. More than one place in a period is a clash.
+  function teacherView(state, rules) {
+    const { M, gk } = roomModel(state.rooms, rules);
+    const { notes, coteach } = proctorModel(state, rules);
+    const periods = periodsOf(state.rows), ppl = new Map();
+    const totals = new Map(load(state, rules).map(x => [key(x.name), x]));
+    const person = name => { const k = key(name); if (!k) return null; if (!ppl.has(k)) ppl.set(k, { name, k, roster: false, jobs: {}, duties: [], away: [] }); return ppl.get(k); };
+    (state.roster || []).forEach(p => { person(p.last).roster = true; });
+    const label = k => roomLabelL((M.get(k) || { name: k }).name);
+    const list = a => [...new Set(a)].join(' and ');
+    const add = (p, P, job) => { const js = p.jobs[P] || (p.jobs[P] = []); if (!js.some(j => j.what === job.what && j.where === job.where)) js.push(job); };
+    for (const P of periods) {
+      const pls = placements(state.rows.filter(r => r.period === P));
+      const teaching = new Map();
+      pls.forEach(p => people(p.r.teacher).forEach(t => { const o = person(t); if (!o) return; if (!teaching.has(o)) teaching.set(o, new Map()); const m = teaching.get(o); if (!m.has(p.r.cls)) m.set(p.r.cls, []); m.get(p.r.cls).push(p); }));
+      teaching.forEach((m, o) => m.forEach((ps, cls) => {
+        const ks = [...new Set(ps.filter(p => p.room).map(p => norm(p.room)))];
+        const others = ps.flatMap(p => names(p.r.proctors[p.k])).filter(n => key(n) !== o.k && !ps.some(p => people(p.r.teacher).some(t => key(t) === key(n))));
+        const halls = ks.filter(k => k !== gk).length > 1;
+        add(o, P, { kind: 'own', what: cls, where: ks.length ? (halls ? 'Circulating: ' : '') + list(ks.map(label)) : 'No room yet', note: others.length ? (others.length > 1 ? 'Proctors: ' : 'Proctor: ') + [...new Set(others)].join(', ') : '', rooms: ks });
+      }));
+      pls.forEach(p => { const ck = coteach.get(p.id); if (!ck) return; const o = person((totals.get(ck) || {}).name || ck); add(o, P, { kind: 'coteach', what: p.r.cls, where: p.room ? label(norm(p.room)) : 'No room yet', note: 'Co-teaching with ' + base(p.r.teacher) }); });
+      // Room proctors come from the class rows, so names typed by hand show up too.
+      pls.forEach(p => names(p.r.proctors[p.k]).forEach(n => {
+        const o = person(n); if (!o || people(p.r.teacher).some(t => key(t) === o.k) || coteach.get(p.id) === o.k) return;
+        if (p.room && (o.jobs[P] || []).some(j => (j.rooms || []).includes(norm(p.room)))) return; // already in that room for their own exam
+        add(o, P, { kind: 'work', what: p.r.cls, where: p.room ? label(norm(p.room)) : 'No room yet', note: 'Proctoring for ' + base(p.r.teacher) });
+      }));
+      (state.slots || []).filter(s => s.period === P && s.kind !== 'room' && s.name).forEach(s => names(s.name).forEach(n => { const o = person(n); if (o) add(o, P, { kind: 'work', what: s.label, where: '', note: '' }); }));
+      ppl.forEach(o => { const n = notes[o.k]; if (n && unavail(n.unavail, P)) o.away.push(P); });
+    }
+    parseDuties(rules.duties).forEach(d => d.names.forEach(n => { const o = person(n); if (o) o.duties.push(d.day + ': ' + d.label); }));
+    ppl.forEach(o => {
+      const t = totals.get(o.k);
+      o.total = t ? t.total : Object.keys(o.jobs).length + o.duties.length; o.max = t ? t.max : null;
+      o.clash = periods.filter(P => new Set((o.jobs[P] || []).map(j => j.where || j.what)).size > 1 || (o.jobs[P] && o.away.includes(P)));
+    });
+    return { periods, people: [...ppl.values()].sort((a, b) => a.name.localeCompare(b.name)) };
+  }
+
   function checkProctors(state, rules) {
     const { M, gk } = roomModel(state.rooms, rules);
     const notes = parseNotes(rules.notes);
     const issues = []; const add = (sev, P, msg) => issues.push({ sev, period: P, msg });
     const gymExtra = Math.max(0, +rules.gymExtra || 0), libN = Math.max(0, +rules.libraryPer || 0);
-    const libClosed = String(rules.libraryClosed || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
     nameProblems(state, rules).forEach(m => add('error', 'All', m));
     const disp = new Map(); (state.roster || []).forEach(p => disp.set(key(p.last), p.last));
     for (const P of periodsOf(state.rows)) {
@@ -1366,7 +1487,7 @@ const L = (() => {
       const covered = new Set(sl.filter(s => s.kind === 'float' && s.name).flatMap(s => s.floors && s.floors.length ? s.floors : (s.label.match(/\d/g) || [])));
       const anyF = sl.filter(s => s.kind === 'float' && s.name && !(s.floors && s.floors.length) && !/\d/.test(s.label)).length; const miss = [...floors].filter(f => !covered.has(f)); if (miss.length > anyF) miss.slice(anyF).forEach(f => add('warn', P, `No floater named for floor ${f}`));
       const lib = sl.filter(s => s.kind === 'library' && s.name).length;
-      if (!libClosed.includes(P.toLowerCase()) && lib < libN) add('warn', P, `Library has ${lib} staff; the rules ask for ${libN}`);
+      if (!periodHit(rules.libraryClosed, P) && lib < libN) add('warn', P, `Library has ${lib} staff; the rules ask for ${libN}`);
     }
     (state.slots || []).forEach(sl => { if (!sl.name) return; const n = notes[key(sl.name)]; if (n && n.noLib && (sl.kind === 'library' || (sl.kind === 'extra' && /library/i.test(sl.label)))) add('warn', sl.period, `${sl.name} is on library but is marked "no library"`); });
     load(state, rules).forEach(x => { const n = notes[key(x.name)] || { roles: [] }; if ((n.roles || []).some(r => r === 'library' || r === 'float')) return; const work = [...x.slots, ...x.extra.map(e => e + ': room')]; const rm = work.filter(v => /room|gym/i.test(v) && !/library|floater/i.test(v)).length; const sp = work.length - rm; if (work.length >= 2 && (!rm || !sp)) add('info', 'All', `${x.name} has only ${rm ? 'exam rooms' : 'library and floating'} besides their own exam and duties`); });
@@ -1389,7 +1510,7 @@ const L = (() => {
     return out;
   }
 
-  return { uniqueRoster, nameProblems, blocked, periodsFromTemplate, sessionsFromPeriods, periodsFromSessions, sessionsFromLayout, sessionText, timeLines, dateLabel, dayFromDate, timesFromText, esc, normPeriod, parseScheduleGrids, carryCounts, wordLayout, clean, norm, key, base, people, names, parseCSV, csvLine, parseClass, dayOf, halfOf, periodsOf, importExams, importRooms, importRoster, roomModel, assignRooms, checkRooms, parseNotes, parseDuties, assignProctors, load, exportRows, placements, fixArrays, checkProctors, schedConfig, schedBlocks, buildSchedule, blockKey, subjOf };
+  return { baseDay, dayRank, freeDay, setPeriodOrder, uniqueRoster, nameProblems, blocked, periodsFromTemplate, sessionsFromPeriods, periodsFromSessions, sessionsFromLayout, sessionText, timeLines, dateLabel, dayFromDate, timesFromText, esc, normPeriod, parseScheduleGrids, carryCounts, wordLayout, notInLayout, clean, norm, key, base, people, names, parseCSV, csvLine, parseClass, dayOf, halfOf, periodsOf, importExams, importRooms, importRoster, roomModel, assignRooms, checkRooms, parseNotes, parseDuties, assignProctors, load, exportRows, teacherView, placements, fixArrays, checkProctors, schedConfig, schedBlocks, buildSchedule, blockKey, subjOf };
 })();
 
 // Made-up people and rooms.
@@ -1513,9 +1634,11 @@ const DEFAULT_RULES = {
 function ensureSessions(rules) {
   if (!rules.sessions || !Array.isArray(rules.sessions.days)) rules.sessions = L.sessionsFromPeriods(rules.periods);
   const s = rules.sessions; s.times = s.times || {};
+  s.days.forEach((d, i) => { d.day = L.freeDay(d.day, s.days.slice(0, i).map(x => x.day)); });
   ['MS AM', 'MS PM', 'HS AM', 'HS PM'].forEach(k => { s.times[k] = Object.assign({ start: '', ext: '', end: '', note: '' }, s.times[k] || {}); });
   s.days.forEach(d => { d.AM = d.AM || []; d.PM = d.PM || []; });
   rules.periods = L.periodsFromSessions(s);
+  L.setPeriodOrder(L.schedConfig(rules).periods.map(p => p.name));
 }
 const fresh = () => {
   const s = { v: 1, sample: true, rows: L.importExams(SAMPLE.exams).rows, rooms: L.importRooms(SAMPLE.rooms), rules: JSON.parse(JSON.stringify(SAMPLE_RULES)), slots: [], files: { exams: 'Sample exam sections', rooms: 'Sample room chart', roster: 'Sample roster' }, period: '', procPeriod: '', staleP: false };
@@ -1615,18 +1738,20 @@ async function readFile(file) {
 }
 function supportFromTabs(periods, support) {
   if (!lastBook) return 0;
+  // The Master tab is the one to edit. Period tabs only fill in posts for periods where Master lists none.
+  const inMaster = new Set(support.map(s => s.period));
   let added = 0;
   const pn = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
   lastBook.forEach(sh => {
     const P = periods.find(p => L.normPeriod(sh.name) === p || pn(sh.name).includes(pn(p)) || pn(p).includes(pn(sh.name)));
-    if (!P) return;
+    if (!P || inMaster.has(P)) return;
     sh.rows.forEach(r => {
       const cells = r.map(c => String(c).trim()).filter(Boolean);
       if (!cells.length || /^(MS|HS)\b/.test(cells[0]) || /^(class|period|post|support posts)$/i.test(cells[0])) return;
       const li = cells.findIndex(c => /floater|floating|library|gym|support|extra|hall/i.test(c) && !/^(MS|HS)\b/.test(c));
       if (li < 0) return;
       const label = cells[li];
-      const who = cells.slice(li + 1).filter(c => !/floater|library|gym|support|extra|floor|room|^\d+$/i.test(c));
+      const who = cells.slice(li + 1).filter(c => !/floater|library|gym|support|extra|floor|room|^\d+$|^needed$/i.test(c));
       const kind = /library/i.test(label) ? 'library' : /gym/i.test(label) ? 'gym' : /support/i.test(label) ? 'room' : 'float';
       who.flatMap(L.names).forEach(nm => {
         if (support.some(s => s.period === P && L.key(s.name) === L.key(nm))) return;
@@ -1653,7 +1778,7 @@ async function onUpload(kind, input) {
       S.files.exams = f.name; S.files.examCols = ['Word schedule: ' + res.rows.length + ' sections, ' + res.support.length + ' support posts' + (hit ? ', student counts kept for ' + hit : '')];
       S.period = ''; S.procPeriod = ''; S.staleP = false; persist(); render(); input.value = ''; return;
     }
-    if (kind === 'exams') { const res = L.importExams(text); S.layout = null; S.notes = []; leaveSample(); S.rows = res.rows; S.slots = res.support || []; S.files.tabPosts = supportFromTabs(L.periodsOf(res.rows), S.slots); S.imported = S.rows.some(r => r.proctors[0]) || S.slots.length > 0; S.files.exams = f.name; S.files.examCols = res.cols; S.period = ''; S.procPeriod = ''; }
+    if (kind === 'exams') { const res = L.importExams(text); S.layout = null; S.notes = []; leaveSample(); S.rows = res.rows; S.slots = res.support || []; S.files.tabPosts = supportFromTabs(L.periodsOf(res.rows), S.slots); if (!S.rules.sessions.days.length) { S.rules.sessions.days = L.sessionsFromLayout(null, S.rows, S.rules.sessions).days; ensureSessions(S.rules); } S.imported = S.rows.some(r => r.proctors[0]) || S.slots.length > 0; S.files.exams = f.name; S.files.examCols = res.cols; S.period = ''; S.procPeriod = ''; }
     if (kind === 'rooms') { const r = L.importRooms(text); leaveSample(); S.rooms = r; S.files.rooms = f.name; }
     if (kind === 'roster') { const r = L.importRoster(text, S.rows); leaveSample(); S.roster = r; S.files.roster = f.name; }
     S.staleP = !(kind === 'exams' && S.imported);
@@ -1693,13 +1818,13 @@ function renderSessions() {
   ensureSessions(S.rules);
   const ss = S.rules.sessions;
   if (document.activeElement !== $('s_title')) $('s_title').value = ss.title || '';
-  const ck = (i, h, dv, on) => `<label class="ck"><input type="checkbox" data-sday="${i}" data-k="${h}|${dv}" ${on ? 'checked' : ''} aria-label="${E(FULLD[ss.days[i].day] || ss.days[i].day)} ${h === 'AM' ? 'morning' : 'afternoon'} ${dv}">${dv}</label>`;
+  const ck = (i, h, dv, on) => `<label class="ck"><input type="checkbox" data-sday="${i}" data-k="${h}|${dv}" ${on ? 'checked' : ''} aria-label="${E(L.dateLabel(ss.days[i]))} ${h === 'AM' ? 'morning' : 'afternoon'} ${dv}">${dv}</label>`;
   $('sessDays').innerHTML = ss.days.map((d, i) => `<tr>
     <td><input type="date" data-sday="${i}" data-k="date" value="${E(d.date || '')}" aria-label="Date for day ${i + 1}"></td>
-    <td><select data-sday="${i}" data-k="day" aria-label="Day of the week for day ${i + 1}">${WEEKDAYS.map(w => `<option value="${w}" ${w === d.day ? 'selected' : ''}>${FULLD[w]}</option>`).join('')}</select></td>
+    <td><select data-sday="${i}" data-k="day" aria-label="Day of the week for day ${i + 1}">${WEEKDAYS.map(w => `<option value="${w}" ${w === L.baseDay(d.day) ? 'selected' : ''}>${FULLD[w]}</option>`).join('')}</select>${d.day !== L.baseDay(d.day) ? ` <b>${E(d.day)}</b>` : ''}</td>
     <td>${['MS', 'HS'].map(dv => ck(i, 'AM', dv, d.AM.includes(dv))).join('')}</td>
     <td>${['MS', 'HS'].map(dv => ck(i, 'PM', dv, d.PM.includes(dv))).join('')}</td>
-    <td><button type="button" class="btn" data-rmday="${i}" aria-label="Remove ${E(FULLD[d.day] || d.day)}">Remove</button></td></tr>`).join('') || '<tr><td colspan="5"><small>No exam days yet. Click Add a day.</small></td></tr>';
+    <td><button type="button" class="btn" data-rmday="${i}" aria-label="Remove ${E(L.dateLabel(d))}">Remove</button></td></tr>`).join('') || '<tr><td colspan="5"><small>No exam days yet. Click Add a day.</small></td></tr>';
   const nm = { 'MS AM': 'MS morning', 'MS PM': 'MS afternoon', 'HS AM': 'HS morning', 'HS PM': 'HS afternoon' };
   $('sessTimes').innerHTML = Object.keys(nm).map(k => { const t = ss.times[k]; return `<tr><td><b>${nm[k]}</b></td>
     ${['start', 'ext', 'end'].map(f => `<td><input type="time" data-stime="${k}" data-k="${f}" value="${E(t[f] || '')}" aria-label="${nm[k]} ${f === 'ext' ? 'extended time starts' : f === 'start' ? 'starts' : 'ends'}"></td>`).join('')}
@@ -1710,12 +1835,12 @@ $('addDay').onclick = () => {
   const ss = S.rules.sessions; const last = ss.days[ss.days.length - 1];
   let day = WEEKDAYS.find(w => !ss.days.some(d => d.day === w)) || 'Mon', date = '';
   if (last && last.date) { const t = new Date(last.date + 'T12:00'); do { t.setDate(t.getDate() + 1); } while (t.getDay() === 0 || t.getDay() === 6); date = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; day = L.dayFromDate(date); }
-  ss.days.push({ day, date, AM: ['MS', 'HS'], PM: ['MS', 'HS'] }); sessionsChanged();
+  ss.days.push({ day: L.freeDay(day, ss.days.map(d => d.day)), date, AM: ['MS', 'HS'], PM: ['MS', 'HS'] }); sessionsChanged();
 };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-rmday]'); if (!b) return;
   const i = +b.dataset.rmday; const d = S.rules.sessions.days[i];
-  confirmBox(`Remove ${FULLD[d.day] || d.day} from the exam days? Exams already in that day's sessions stay where they are until you build the schedule again.`, 'Remove day', () => { S.rules.sessions.days.splice(i, 1); sessionsChanged(); });
+  confirmBox(`Remove ${L.dateLabel(d)} from the exam days? Exams already in that day's sessions stay where they are until you build the schedule again.`, 'Remove day', () => { S.rules.sessions.days.splice(i, 1); sessionsChanged(); });
 });
 function renderRules() {
   renderSessions();
@@ -1785,8 +1910,15 @@ function useOption(i) {
   Object.entries(S.rules.gymExams || {}).forEach(([p, c]) => { const np = o.periodOf[c] || p; if (!gym[np]) gym[np] = c; });
   S.rules.gymExams = gym;
   S.rows.forEach(r => { const np = o.periodOf[r.cls]; if (np && np !== r.period) { r.period = np; r.rooms = r.rooms.map(() => ''); r.lockR = r.lockR.map(() => false); r.proctors = r.proctors.map(() => ''); r.lockP = r.lockP.map(() => false); moved++; } });
-  S.slots = []; S.staleP = true; schedRes = null; persist(); render();
-  $('schedNote').innerHTML = `<p class="note ok">Option ${'ABC'[i]} is now the schedule. ${moved} section${moved === 1 ? '' : 's'} changed period, and their rooms were cleared. Run Assign rooms next.</p>`;
+  // Posts belong to a time, not an exam, so locked ones stay as long as that period still has exams.
+  let kept = 0, dropped = [];
+  if (moved) {
+    const ps = periods(), locked = S.slots.filter(s => s.locked && s.name && s.kind !== 'room');
+    S.slots = locked.filter(s => ps.includes(s.period)); kept = S.slots.length;
+    dropped = locked.filter(s => !ps.includes(s.period)); S.staleP = true;
+  }
+  schedRes = null; persist(); render();
+  $('schedNote').innerHTML = `<p class="note ok">Option ${'ABC'[i]} is now the schedule. ${moved ? `${moved} section${moved === 1 ? '' : 's'} changed period, and their rooms were cleared. Run Assign rooms next.${kept ? ` Locked floater, library and gym posts were kept (${kept}).` : ''}` : 'Nothing changed period, so your rooms and proctors stay as they were.'}</p>${dropped.length ? `<p class="note">These locked posts were removed because their period has no exams now: ${E(dropped.map(s => `${s.name}, ${s.label}, ${s.period}`).join('; '))}</p>` : ''}`;
 }
 $('runSched').onclick = () => { schedRes = L.buildSchedule(S, S.rules, 3); renderSchedule(); };
 
@@ -1868,7 +2000,7 @@ function updateSideNow() {
   $('sideTitle').innerHTML = ss.title ? `${E(ss.title)}<small>Exam Room Builder</small>` : 'Exam Room Builder';
   const set = (k, txt, state, count) => {
     $('st_' + k).textContent = txt;
-    const mk = $('mk_' + k), n = ['files', 'rules', 'schedule', 'rooms', 'proctors', 'export'].indexOf(k) + 1;
+    const mk = $('mk_' + k), n = ['files', 'rules', 'schedule', 'rooms', 'proctors', 'teachers', 'export'].indexOf(k) + 1;
     mk.className = 'mk' + (state === 'done' ? ' done' : '');
     mk.innerHTML = state === 'done' ? '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>' : String(n);
     const ct = $('ct_' + k); ct.hidden = !count; ct.textContent = count || ''; ct.setAttribute('aria-label', count ? count + ' to check' : '');
@@ -1887,6 +2019,10 @@ function updateSideNow() {
   const anyP = S.rows.some(r => r.proctors.some(Boolean)) || S.slots.some(s => s.name);
   const pi = anyP ? L.checkProctors(S, S.rules).filter(i => i.sev === 'error').length + S.slots.filter(s => !s.name).length : 0;
   set('proctors', !anyP ? 'Not started' : S.staleP ? 'Run again' : pi ? `${pi} to check` : 'All covered', anyP && !pi && !S.staleP ? 'done' : '', pi);
+  const tv = L.teacherView(S, S.rules), tc = tv.people.filter(p => p.clash.length).length;
+  set('teachers', !S.rows.length ? 'Who is where' : tc ? `${tc} double-booked or away` : `${tv.people.length} people`, '', tc);
+  if (!$('teachers').hidden) renderTeachers();
+  $('expStale').innerHTML = S.staleP && anyP ? '<p class="note">Rooms or rules changed since proctors were assigned, so an export now may be out of date. Run Assign proctors again first.</p>' : '';
   set('export', 'Excel, CSV, project file', '', 0);
 }
 
@@ -1914,13 +2050,34 @@ function renderProctors() {
   $('loadTable').innerHTML = `<thead><tr><th>Person</th><th>Total</th><th>Assignments</th></tr></thead><tbody>${ld.map(x => { const flag = x.double.length || x.bad.length || x.total > x.max; const under = x.total < x.max; return `<tr><td>${E(x.name)}<small>${x.max !== S.rules.target ? 'limit ' + E(x.max) : ''}</small></td><td class="n ${flag ? 'flag' : under ? 'under' : ''}">${E(x.total)} of ${E(x.max)}</td><td>${[...x.own.map(o => o + ': own exam'), ...x.duty, ...x.slots, ...x.extra.map(e => e + ': set by hand')].map(E).join('<br>') || '<small>None</small>'}${x.double.length ? `<small style="color:var(--err)">Double-booked: ${E(x.double.join(', '))}</small>` : ''}${x.bad.length ? `<small style="color:var(--err)">Unavailable: ${E(x.bad.join(', '))}</small>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="3">No roster loaded.</td></tr>'}</tbody>`;
 }
 
+function renderTeachers() {
+  const v = L.teacherView(S, S.rules), ss = S.rules.sessions || { days: [] };
+  const nP = S.rows.filter(r => !r.period).length;
+  const none = !S.rows.some(r => r.proctors.some(Boolean)) && !S.slots.some(s => s.name);
+  const note = t => `<p class="note">${t}</p>`;
+  $('teachNote').innerHTML = !S.rows.length ? note('Load your exam sections first.') : (nP ? note(`${nP} section${nP > 1 ? 's have' : ' has'} no period yet, so ${nP > 1 ? "they aren't" : "it isn't"} shown here.`) : '') + (none ? note('No proctors yet, so this shows only who has their own exam. Run Assign proctors on the Proctors step.') : S.staleP ? note('Rooms or rules changed since proctors were assigned, so this may be out of date. Run Assign proctors again.') : '');
+  const q = $('teachFind').value.trim().toLowerCase();
+  const list = v.people.filter(p => p.name.toLowerCase().includes(q));
+  const date = P => { const d = (ss.days || []).find(x => x.day === L.dayOf(P)); const m = d && /^\d{4}-(\d{2})-(\d{2})$/.exec(d.date || ''); return m ? `<small>${+m[1]}/${+m[2]}</small>` : ''; };
+  const cell = (p, P) => {
+    const js = p.jobs[P] || [], away = p.away.includes(P);
+    if (!js.length) return away ? '<td class="off">Unavailable</td>' : '<td class="free">Free</td>';
+    const clash = p.clash.includes(P);
+    return `<td class="${clash ? 'bad' : js[0].kind === 'work' ? 'work' : 'own'}">${clash ? `<span class="clash">${away ? 'Marked unavailable' : 'Double-booked'}</span>` : ''}${js.map(j => `<div class="job"><b>${E(j.where || j.what)}</b>${j.where ? E(j.what) : ''}${j.note ? `<small>${E(j.note)}</small>` : ''}</div>`).join('')}</td>`;
+  };
+  const duty = v.people.some(p => p.duties.length);
+  $('teachTable').innerHTML = `<thead><tr><th>Person</th>${v.periods.map(P => `<th>${E(P)}${date(P)}</th>`).join('')}${duty ? '<th>Other duties</th>' : ''}<th>Total</th></tr></thead><tbody>${list.map(p => `<tr><td class="who">${E(p.name)}${p.roster ? '' : '<small>Not on the roster</small>'}</td>${v.periods.map(P => cell(p, P)).join('')}${duty ? `<td>${p.duties.map(E).join('<br>')}</td>` : ''}<td class="n total${p.max != null && p.total > p.max ? ' flag' : ''}">${E(p.total)}${p.max != null ? ' of ' + E(p.max) : ''}</td></tr>`).join('') || `<tr><td colspan="${v.periods.length + 2 + (duty ? 1 : 0)}">${q ? 'No one by that name.' : 'No one to show yet.'}</td></tr>`}</tbody>`;
+}
+$('teachFind').addEventListener('input', renderTeachers);
+
 function render() {
   renderFiles(); renderRules(); renderSchedule(); renderRooms(); renderProctors(); updateSide();
 }
 function route() {
   const h = (location.hash || '#files').slice(1);
-  const ok = ['files', 'rules', 'schedule', 'rooms', 'proctors', 'export'].includes(h) ? h : 'files';
+  const ok = ['files', 'rules', 'schedule', 'rooms', 'proctors', 'teachers', 'export'].includes(h) ? h : 'files';
   document.querySelectorAll('main section').forEach(s => s.hidden = s.id !== ok);
+  if (ok === 'teachers') renderTeachers();
   window.scrollTo(0, 0); setTimeout(() => window.scrollTo(0, 0), 0);
   document.querySelectorAll('#steps a').forEach(a => { if (a.getAttribute('href') === '#' + ok) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
 }
@@ -1939,10 +2096,11 @@ document.addEventListener('change', e => {
   if (t.dataset.sess === 'title') { S.rules.sessions.title = t.value.trim(); persist(); return; }
   if (t.dataset.sday !== undefined) {
     const d = S.rules.sessions.days[+t.dataset.sday], k = t.dataset.k;
-    if (k === 'date') { d.date = t.value; const w = L.dayFromDate(t.value); if (WEEKDAYS.includes(w)) d.day = w; }
-    else if (k === 'day') d.day = t.value;
+    const setDay = w => { if (w !== L.baseDay(d.day)) d.day = L.freeDay(w, S.rules.sessions.days.filter(x => x !== d).map(x => x.day)); };
+    if (k === 'date') { d.date = t.value; const w = L.dayFromDate(t.value); if (WEEKDAYS.includes(w)) setDay(w); }
+    else if (k === 'day') setDay(t.value);
     else { const [h, dv] = k.split('|'); d[h] = ['MS', 'HS'].filter(x => x === dv ? t.checked : d[h].includes(x)); }
-    S.rules.sessions.days.sort((a, b) => (a.date && b.date ? a.date.localeCompare(b.date) : 0) || WEEKDAYS.indexOf(a.day) - WEEKDAYS.indexOf(b.day));
+    S.rules.sessions.days.sort((a, b) => (a.date && b.date ? a.date.localeCompare(b.date) : 0) || L.dayRank(a.day) - L.dayRank(b.day));
     sessionsChanged(); return;
   }
   if (t.dataset.stime) { S.rules.sessions.times[t.dataset.stime][t.dataset.k] = t.dataset.k === 'note' ? t.value.trim() : t.value; persist(); return; }
@@ -2000,7 +2158,8 @@ $('saveProj').onclick = () => save(`Exam Room Builder project ${stamp()}.json`, 
 $('openProj').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; try { if (!adopt(JSON.parse(await f.text()))) throw 0; S.sample = false; persist(); render(); } catch (x) { $('saveState').textContent = 'That file isn\'t a project file from this tool'; } e.target.value = ''; });
 $('dlC').onclick = () => save(`Exam rooms and proctors ${stamp()}.csv`, [L.csvLine(['Period', ...HEAD]), ...masterRows().map(L.csvLine)].join('\n'));
 $('cpC').onclick = async () => { try { await navigator.clipboard.writeText([L.csvLine(['Period', ...HEAD]), ...masterRows().map(L.csvLine)].join('\n')); $('expMsg').innerHTML = '<p class="note ok">CSV copied. Paste it into a spreadsheet.</p>'; } catch (e) { $('expMsg').innerHTML = '<p class="note">Copying was blocked in this view.</p>'; } };
-$('dlW').onclick = async () => {
+const SCHED_NAMES = { teachers: 'Exams and Teachers', full: 'Full', students: 'Students' };
+async function downloadSchedule(mode) {
   const msg = $('expMsg');
   try {
     msg.innerHTML = '<p class="note">Building the schedule file.</p>';
@@ -2008,7 +2167,7 @@ $('dlW').onclick = async () => {
     const wb = new ExcelJS.Workbook();
     const thin = { style: 'thin', color: { argb: 'FF000000' } }, border = { top: thin, left: thin, bottom: thin, right: thin };
     const F = (o) => Object.assign({ name: 'Arial', size: 8 }, o);
-    const layout = L.wordLayout(S);
+    const layout = L.wordLayout(S, mode);
     const sheets = {};
     layout.forEach(T => {
       const name = T.div === 'MS' ? 'Middle School' : 'High School';
@@ -2060,9 +2219,13 @@ $('dlW').onclick = async () => {
       (T.colMerge || []).forEach((m, j) => { if (m) { const txt = T.header[j + 1]; ws.mergeCells(start, j + 2, ws.rowCount, j + 2); const c = ws.getCell(start, j + 2); c.value = rich(String(txt).split('\n').map((t, k) => ({ t, b: k === 0 })), { size: 10 }); c.alignment = { wrapText: true, vertical: 'top', horizontal: 'center' }; c.border = {}; } });
     });
     const buf = await wb.xlsx.writeBuffer();
-    await save(`${(S.rules.sessions && S.rules.sessions.title) || 'Exam'} Schedule ${stamp()}.xlsx`.replace(/[^\p{L}\p{N} ._-]/gu, ''), new Uint8Array(buf));
+    await save(`${(S.rules.sessions && S.rules.sessions.title) || 'Exam'} Schedule ${SCHED_NAMES[mode]} ${stamp()}.xlsx`.replace(/[^\p{L}\p{N} ._-]/gu, ''), new Uint8Array(buf));
+    const out = L.notInLayout(S), noRoom = S.rows.filter(r => !out.includes(r) && r.rooms.some(x => !x)).length;
+    if (out.length) msg.insertAdjacentHTML('beforeend', `<p class="note">Left out, because the schedule has no place for ${out.length === 1 ? 'it' : 'them'} (check the period and class name): ${E(out.map(r => `${r.cls}, ${r.teacher}${r.period ? ' (' + r.period + ')' : ''}`).join('; '))}</p>`);
+    if (noRoom && mode !== 'teachers') msg.insertAdjacentHTML('beforeend', `<p class="note">${noRoom} section${noRoom > 1 ? 's have' : ' has'} no room yet. The file says ${mode === 'students' ? '"Room TBD"' : '"FIND ROOM"'} there.</p>`);
   } catch (e) { msg.innerHTML = `<p class="note">${E(e.message || 'The schedule file could not be built.')}</p>`; }
-};
+}
+document.querySelectorAll('[data-sched]').forEach(b => { b.onclick = () => downloadSchedule(b.dataset.sched); });
 $('dlX').onclick = () => {
   if (!window.XLSX) { $('expMsg').innerHTML = '<p class="note">The Excel writer did not load. Use the CSV instead.</p>'; return; }
   const wb = XLSX.utils.book_new(), used = new Set();
@@ -2071,7 +2234,7 @@ $('dlX').onclick = () => {
   const ex = L.exportRows(S);
   Object.entries(ex).forEach(([P, rows]) => add(P, [HEAD, ...rows], [22, 22, 13, 15, 12, 20]));
   add('Master', [['Period', ...HEAD], ...masterRows()], [10, 22, 22, 13, 15, 12, 20]);
-  add('Proctor load', [['Person', 'Total', 'Limit', 'Assignments'], ...L.load(S, S.rules).map(x => [x.name, x.total, x.max, [...x.own.map(o => o + ': own exam'), ...x.duty, ...x.slots].join('; ')])], [20, 8, 8, 90]);
+  add('Proctor load', [['Person', 'Total', 'Limit', 'Assignments'], ...L.load(S, S.rules).map(x => [x.name, x.total, x.max, [...x.own.map(o => o + ': own exam'), ...x.duty, ...x.slots, ...x.extra.map(e => e + ': set by hand')].join('; ')])], [20, 8, 8, 90]);
   add('Room check', [['Type', 'Period', 'Issue'], ...L.checkRooms(S, S.rules).map(i => [i.sev === 'error' ? 'Problem' : i.sev === 'warn' ? 'Check' : 'Note', i.period, i.msg])], [10, 10, 90]);
   const buf = XLSX.write(wb, { type: 'array', bookType: 'xlsx' });
   save(`Exam rooms and proctors ${stamp()}.xlsx`, new Uint8Array(buf));
