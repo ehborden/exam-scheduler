@@ -75,7 +75,8 @@ body:not(.tips) .lead p,body:not(.tips) .card .need,body:not(.tips) .f small,bod
     <a href="#schedule"><i class="mk" id="mk_schedule">3</i><span class="lbl"><b>Schedule</b><small id="st_schedule"></small></span><span class="ct" id="ct_schedule" hidden></span></a>
     <a href="#rooms"><i class="mk" id="mk_rooms">4</i><span class="lbl"><b>Rooms</b><small id="st_rooms"></small></span><span class="ct" id="ct_rooms" hidden></span></a>
     <a href="#proctors"><i class="mk" id="mk_proctors">5</i><span class="lbl"><b>Proctors</b><small id="st_proctors"></small></span><span class="ct" id="ct_proctors" hidden></span></a>
-    <a href="#export"><i class="mk" id="mk_export">6</i><span class="lbl"><b>Export</b><small id="st_export">Excel, CSV, project file</small></span><span class="ct" id="ct_export" hidden></span></a>
+    <a href="#teachers"><i class="mk" id="mk_teachers">6</i><span class="lbl"><b>Teacher view</b><small id="st_teachers"></small></span><span class="ct" id="ct_teachers" hidden></span></a>
+    <a href="#export"><i class="mk" id="mk_export">7</i><span class="lbl"><b>Export</b><small id="st_export">Excel, CSV, project file</small></span><span class="ct" id="ct_export" hidden></span></a>
   </nav>
   <div class="sidefoot">
     <label class="link" for="openProj">Open project file</label>
@@ -362,6 +363,34 @@ td input[type=number]{width:4.2em;padding:6px}
 </section>
 
 <style>
+.tfind{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:0 0 14px;font-size:13px;color:var(--mute)}
+.tfind i{display:inline-block;width:14px;height:14px;border:1px solid var(--line);border-radius:4px;vertical-align:-2px;margin-right:6px}
+.tfind input{width:min(100%,280px)}
+.tv{border-collapse:separate;border-spacing:0}
+.tv th,.tv td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+.tv th small{display:block;font-weight:400;font-size:12px}
+.tv th:first-child,.tv td:first-child{position:sticky;left:0;z-index:1;background:var(--bg)}
+.tv td{font-size:13px;line-height:1.35;min-width:10.5em}
+.tv td.who{font-size:14px;font-weight:600;min-width:8em}
+.tv td.n{min-width:0;text-align:left}
+.tv td small{display:block;font-weight:400;font-size:12px;color:var(--mute)}
+.tv .job b{display:block;font-weight:600}
+.tv .job+.job{margin-top:6px}
+.tv td.own{background:var(--coz)}
+.tv td.work{background:var(--zone)}
+.tv td.off{background:repeating-linear-gradient(135deg,var(--zone) 0 4px,transparent 4px 8px);color:var(--mute)}
+.tv td.free{color:var(--mute)}
+.tv td.bad{background:var(--errz)}
+.tv td.bad .clash,.tv .total.flag{color:var(--err);font-weight:600}
+</style>
+<section id="teachers" class="band" hidden>
+  <div class="lead"><div><h2>Teacher view</h2><p>One row per person, one column per period: where each person is and what they're doing. To change something, go to the Rooms or Proctors step.</p></div></div>
+  <div id="teachNote"></div>
+  <div class="tfind"><label class="sr" for="teachFind">Find a person</label><input type="text" id="teachFind" placeholder="Find a person" autocomplete="off"><span><i style="background:var(--coz)"></i>Own exam</span><span><i style="background:var(--zone)"></i>Proctoring or other post</span><span><i style="background:repeating-linear-gradient(135deg,var(--line) 0 4px,transparent 4px 8px)"></i>Unavailable</span></div>
+  <div class="scroll"><table class="tv" id="teachTable"></table></div>
+</section>
+
+<style>
 .exp{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
 .exp pre{background:var(--zone);padding:12px;border-radius:6px;font-size:12.5px;max-height:240px;margin:0}
 #expMsg{margin-top:14px}
@@ -448,8 +477,8 @@ const L = (() => {
     const out = [], support = []; let id = 0;
     for (const r of rows) {
       if (Object.values(r).some(v => /^(person|name)$/i.test(String(v).trim()))) break;
-      const t = r[cT] || '', p = normPeriod(cP ? r[cP] : ''), c = r[cC] || '';
-      const px = cX ? String(r[cX] || '').trim() : '';
+      let t = r[cT] || ''; const p = normPeriod(cP ? r[cP] : ''), c = r[cC] || '';
+      const px = cX ? String(r[cX] || '').trim().replace(/^needed$/i, '') : '';
       if (/floater|library|gym proctor|additional gym|support post/i.test(c + ' ' + t) && !/\d{1,2}(st|nd|rd|th)\b/.test(c)) {
         if (p && px) { const label = [c, t].map(x => x.trim()).filter(Boolean).join(', '); const kind = /library/i.test(label) ? 'library' : /gym/i.test(label) ? 'gym' : 'float'; support.push({ id: `${p}|imp|${support.length}`, period: p, kind, label, floors: (label.match(/\d/g) || []), name: px, locked: !!px }); }
         continue;
@@ -462,6 +491,16 @@ const L = (() => {
       if (px && rooms.length > 1 && /\(\s*room/i.test(px)) px.split(/\s*;\s*/).forEach(seg => { const m = seg.match(/^(.*?)\(\s*room\s*([^)]+)\)/i); if (m) { const i = rooms.findIndex(x => norm(x) === norm(m[2])); if (i >= 0) procs[i] = m[1].trim(); } });
       else if (px && rooms.length > 1) { const nm = px.split(/\s*(?:;|,)\s*/); procs = rooms.map((_, i) => nm[i] || ''); }
       else procs = [px];
+      // The Master export writes a split section as "Name (part 1)", "Name (part 2)". Join the parts again.
+      const pt = t.match(/^(.*?)\s*\(part (\d+)\)\s*$/i), prev = out[out.length - 1];
+      if (pt) {
+        t = pt[1];
+        if (+pt[2] > 1 && prev && prev.need === +pt[2] - 1 && prev.period === p && prev.cls === c.trim() && prev.teacher === t.trim()) {
+          const n = num(cN ? r[cN] : ''); if (n != null) prev.n = (prev.n || 0) + n;
+          prev.need++; prev.rooms.push(rooms[0]); prev.lockR.push(!!rooms[0]); prev.proctors.push(procs[0]); prev.lockP.push(!!procs[0]);
+          continue;
+        }
+      }
       out.push({ id: 'r' + (id++), period: p, cls: c.trim(), teacher: t.trim(), n: num(cN ? r[cN] : ''), main: cM ? clean(r[cM]) : '', need: rooms.length, rooms, lockR: rooms.map(x => !!x), proctors: procs, lockP: procs.map(x => !!x) });
     }
     if (!out.length) throw new Error('No exam rows found. Each row needs a class and teacher.');
@@ -1318,6 +1357,47 @@ const L = (() => {
   }
 
 
+  // Where each person is in each period. Covers the roster plus anyone named in the plan who isn't on it.
+  // Each job is { kind: 'own' | 'coteach' | 'work', what, where, note }. More than one place in a period is a clash.
+  function teacherView(state, rules) {
+    const { M, gk } = roomModel(state.rooms, rules);
+    const { notes, coteach } = proctorModel(state, rules);
+    const periods = periodsOf(state.rows), ppl = new Map();
+    const totals = new Map(load(state, rules).map(x => [key(x.name), x]));
+    const person = name => { const k = key(name); if (!k) return null; if (!ppl.has(k)) ppl.set(k, { name, k, roster: false, jobs: {}, duties: [], away: [] }); return ppl.get(k); };
+    (state.roster || []).forEach(p => { person(p.last).roster = true; });
+    const label = k => roomLabelL((M.get(k) || { name: k }).name);
+    const list = a => [...new Set(a)].join(' and ');
+    const add = (p, P, job) => { const js = p.jobs[P] || (p.jobs[P] = []); if (!js.some(j => j.what === job.what && j.where === job.where)) js.push(job); };
+    for (const P of periods) {
+      const pls = placements(state.rows.filter(r => r.period === P));
+      const teaching = new Map();
+      pls.forEach(p => people(p.r.teacher).forEach(t => { const o = person(t); if (!o) return; if (!teaching.has(o)) teaching.set(o, new Map()); const m = teaching.get(o); if (!m.has(p.r.cls)) m.set(p.r.cls, []); m.get(p.r.cls).push(p); }));
+      teaching.forEach((m, o) => m.forEach((ps, cls) => {
+        const ks = [...new Set(ps.filter(p => p.room).map(p => norm(p.room)))];
+        const others = ps.flatMap(p => names(p.r.proctors[p.k])).filter(n => key(n) !== o.k && !ps.some(p => people(p.r.teacher).some(t => key(t) === key(n))));
+        const halls = ks.filter(k => k !== gk).length > 1;
+        add(o, P, { kind: 'own', what: cls, where: ks.length ? (halls ? 'Circulating: ' : '') + list(ks.map(label)) : 'No room yet', note: others.length ? (others.length > 1 ? 'Proctors: ' : 'Proctor: ') + [...new Set(others)].join(', ') : '', rooms: ks });
+      }));
+      pls.forEach(p => { const ck = coteach.get(p.id); if (!ck) return; const o = person((totals.get(ck) || {}).name || ck); add(o, P, { kind: 'coteach', what: p.r.cls, where: p.room ? label(norm(p.room)) : 'No room yet', note: 'Co-teaching with ' + base(p.r.teacher) }); });
+      // Room proctors come from the class rows, so names typed by hand show up too.
+      pls.forEach(p => names(p.r.proctors[p.k]).forEach(n => {
+        const o = person(n); if (!o || people(p.r.teacher).some(t => key(t) === o.k) || coteach.get(p.id) === o.k) return;
+        if (p.room && (o.jobs[P] || []).some(j => (j.rooms || []).includes(norm(p.room)))) return; // already in that room for their own exam
+        add(o, P, { kind: 'work', what: p.r.cls, where: p.room ? label(norm(p.room)) : 'No room yet', note: 'Proctoring for ' + base(p.r.teacher) });
+      }));
+      (state.slots || []).filter(s => s.period === P && s.kind !== 'room' && s.name).forEach(s => names(s.name).forEach(n => { const o = person(n); if (o) add(o, P, { kind: 'work', what: s.label, where: '', note: '' }); }));
+      ppl.forEach(o => { const n = notes[o.k]; if (n && unavail(n.unavail, P)) o.away.push(P); });
+    }
+    parseDuties(rules.duties).forEach(d => d.names.forEach(n => { const o = person(n); if (o) o.duties.push(d.day + ': ' + d.label); }));
+    ppl.forEach(o => {
+      const t = totals.get(o.k);
+      o.total = t ? t.total : Object.keys(o.jobs).length + o.duties.length; o.max = t ? t.max : null;
+      o.clash = periods.filter(P => new Set((o.jobs[P] || []).map(j => j.where || j.what)).size > 1 || (o.jobs[P] && o.away.includes(P)));
+    });
+    return { periods, people: [...ppl.values()].sort((a, b) => a.name.localeCompare(b.name)) };
+  }
+
   function checkProctors(state, rules) {
     const { M, gk } = roomModel(state.rooms, rules);
     const notes = parseNotes(rules.notes);
@@ -1389,7 +1469,7 @@ const L = (() => {
     return out;
   }
 
-  return { uniqueRoster, nameProblems, blocked, periodsFromTemplate, sessionsFromPeriods, periodsFromSessions, sessionsFromLayout, sessionText, timeLines, dateLabel, dayFromDate, timesFromText, esc, normPeriod, parseScheduleGrids, carryCounts, wordLayout, clean, norm, key, base, people, names, parseCSV, csvLine, parseClass, dayOf, halfOf, periodsOf, importExams, importRooms, importRoster, roomModel, assignRooms, checkRooms, parseNotes, parseDuties, assignProctors, load, exportRows, placements, fixArrays, checkProctors, schedConfig, schedBlocks, buildSchedule, blockKey, subjOf };
+  return { uniqueRoster, nameProblems, blocked, periodsFromTemplate, sessionsFromPeriods, periodsFromSessions, sessionsFromLayout, sessionText, timeLines, dateLabel, dayFromDate, timesFromText, esc, normPeriod, parseScheduleGrids, carryCounts, wordLayout, clean, norm, key, base, people, names, parseCSV, csvLine, parseClass, dayOf, halfOf, periodsOf, importExams, importRooms, importRoster, roomModel, assignRooms, checkRooms, parseNotes, parseDuties, assignProctors, load, exportRows, teacherView, placements, fixArrays, checkProctors, schedConfig, schedBlocks, buildSchedule, blockKey, subjOf };
 })();
 
 // Made-up people and rooms.
@@ -1626,7 +1706,7 @@ function supportFromTabs(periods, support) {
       const li = cells.findIndex(c => /floater|floating|library|gym|support|extra|hall/i.test(c) && !/^(MS|HS)\b/.test(c));
       if (li < 0) return;
       const label = cells[li];
-      const who = cells.slice(li + 1).filter(c => !/floater|library|gym|support|extra|floor|room|^\d+$/i.test(c));
+      const who = cells.slice(li + 1).filter(c => !/floater|library|gym|support|extra|floor|room|^\d+$|^needed$/i.test(c));
       const kind = /library/i.test(label) ? 'library' : /gym/i.test(label) ? 'gym' : /support/i.test(label) ? 'room' : 'float';
       who.flatMap(L.names).forEach(nm => {
         if (support.some(s => s.period === P && L.key(s.name) === L.key(nm))) return;
@@ -1868,7 +1948,7 @@ function updateSideNow() {
   $('sideTitle').innerHTML = ss.title ? `${E(ss.title)}<small>Exam Room Builder</small>` : 'Exam Room Builder';
   const set = (k, txt, state, count) => {
     $('st_' + k).textContent = txt;
-    const mk = $('mk_' + k), n = ['files', 'rules', 'schedule', 'rooms', 'proctors', 'export'].indexOf(k) + 1;
+    const mk = $('mk_' + k), n = ['files', 'rules', 'schedule', 'rooms', 'proctors', 'teachers', 'export'].indexOf(k) + 1;
     mk.className = 'mk' + (state === 'done' ? ' done' : '');
     mk.innerHTML = state === 'done' ? '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>' : String(n);
     const ct = $('ct_' + k); ct.hidden = !count; ct.textContent = count || ''; ct.setAttribute('aria-label', count ? count + ' to check' : '');
@@ -1887,6 +1967,9 @@ function updateSideNow() {
   const anyP = S.rows.some(r => r.proctors.some(Boolean)) || S.slots.some(s => s.name);
   const pi = anyP ? L.checkProctors(S, S.rules).filter(i => i.sev === 'error').length + S.slots.filter(s => !s.name).length : 0;
   set('proctors', !anyP ? 'Not started' : S.staleP ? 'Run again' : pi ? `${pi} to check` : 'All covered', anyP && !pi && !S.staleP ? 'done' : '', pi);
+  const tv = L.teacherView(S, S.rules), tc = tv.people.filter(p => p.clash.length).length;
+  set('teachers', !S.rows.length ? 'Who is where' : tc ? `${tc} double-booked or away` : `${tv.people.length} people`, '', tc);
+  if (!$('teachers').hidden) renderTeachers();
   set('export', 'Excel, CSV, project file', '', 0);
 }
 
@@ -1914,13 +1997,34 @@ function renderProctors() {
   $('loadTable').innerHTML = `<thead><tr><th>Person</th><th>Total</th><th>Assignments</th></tr></thead><tbody>${ld.map(x => { const flag = x.double.length || x.bad.length || x.total > x.max; const under = x.total < x.max; return `<tr><td>${E(x.name)}<small>${x.max !== S.rules.target ? 'limit ' + E(x.max) : ''}</small></td><td class="n ${flag ? 'flag' : under ? 'under' : ''}">${E(x.total)} of ${E(x.max)}</td><td>${[...x.own.map(o => o + ': own exam'), ...x.duty, ...x.slots, ...x.extra.map(e => e + ': set by hand')].map(E).join('<br>') || '<small>None</small>'}${x.double.length ? `<small style="color:var(--err)">Double-booked: ${E(x.double.join(', '))}</small>` : ''}${x.bad.length ? `<small style="color:var(--err)">Unavailable: ${E(x.bad.join(', '))}</small>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="3">No roster loaded.</td></tr>'}</tbody>`;
 }
 
+function renderTeachers() {
+  const v = L.teacherView(S, S.rules), ss = S.rules.sessions || { days: [] };
+  const nP = S.rows.filter(r => !r.period).length;
+  const none = !S.rows.some(r => r.proctors.some(Boolean)) && !S.slots.some(s => s.name);
+  const note = t => `<p class="note">${t}</p>`;
+  $('teachNote').innerHTML = !S.rows.length ? note('Load your exam sections first.') : (nP ? note(`${nP} section${nP > 1 ? 's have' : ' has'} no period yet, so ${nP > 1 ? "they aren't" : "it isn't"} shown here.`) : '') + (none ? note('No proctors yet, so this shows only who has their own exam. Run Assign proctors on the Proctors step.') : S.staleP ? note('Rooms or rules changed since proctors were assigned, so this may be out of date. Run Assign proctors again.') : '');
+  const q = $('teachFind').value.trim().toLowerCase();
+  const list = v.people.filter(p => p.name.toLowerCase().includes(q));
+  const date = P => { const d = (ss.days || []).find(x => x.day === L.dayOf(P)); const m = d && /^\d{4}-(\d{2})-(\d{2})$/.exec(d.date || ''); return m ? `<small>${+m[1]}/${+m[2]}</small>` : ''; };
+  const cell = (p, P) => {
+    const js = p.jobs[P] || [], away = p.away.includes(P);
+    if (!js.length) return away ? '<td class="off">Unavailable</td>' : '<td class="free">Free</td>';
+    const clash = p.clash.includes(P);
+    return `<td class="${clash ? 'bad' : js[0].kind === 'work' ? 'work' : 'own'}">${clash ? `<span class="clash">${away ? 'Marked unavailable' : 'Double-booked'}</span>` : ''}${js.map(j => `<div class="job"><b>${E(j.where || j.what)}</b>${j.where ? E(j.what) : ''}${j.note ? `<small>${E(j.note)}</small>` : ''}</div>`).join('')}</td>`;
+  };
+  const duty = v.people.some(p => p.duties.length);
+  $('teachTable').innerHTML = `<thead><tr><th>Person</th>${v.periods.map(P => `<th>${E(P)}${date(P)}</th>`).join('')}${duty ? '<th>Other duties</th>' : ''}<th>Total</th></tr></thead><tbody>${list.map(p => `<tr><td class="who">${E(p.name)}${p.roster ? '' : '<small>Not on the roster</small>'}</td>${v.periods.map(P => cell(p, P)).join('')}${duty ? `<td>${p.duties.map(E).join('<br>')}</td>` : ''}<td class="n total${p.max != null && p.total > p.max ? ' flag' : ''}">${E(p.total)}${p.max != null ? ' of ' + E(p.max) : ''}</td></tr>`).join('') || `<tr><td colspan="${v.periods.length + 2 + (duty ? 1 : 0)}">${q ? 'No one by that name.' : 'No one to show yet.'}</td></tr>`}</tbody>`;
+}
+$('teachFind').addEventListener('input', renderTeachers);
+
 function render() {
   renderFiles(); renderRules(); renderSchedule(); renderRooms(); renderProctors(); updateSide();
 }
 function route() {
   const h = (location.hash || '#files').slice(1);
-  const ok = ['files', 'rules', 'schedule', 'rooms', 'proctors', 'export'].includes(h) ? h : 'files';
+  const ok = ['files', 'rules', 'schedule', 'rooms', 'proctors', 'teachers', 'export'].includes(h) ? h : 'files';
   document.querySelectorAll('main section').forEach(s => s.hidden = s.id !== ok);
+  if (ok === 'teachers') renderTeachers();
   window.scrollTo(0, 0); setTimeout(() => window.scrollTo(0, 0), 0);
   document.querySelectorAll('#steps a').forEach(a => { if (a.getAttribute('href') === '#' + ok) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
 }

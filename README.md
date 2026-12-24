@@ -5,8 +5,9 @@ Plan a school exam week in your browser: build the schedule, assign rooms and pr
 ## Use it
 
 1. Click **Open project file** and choose your project file. It brings back your rooms, rules, sessions and times.
-2. Work down the steps in the sidebar: **Files**, **Sessions and rules**, **Schedule**, **Rooms**, **Proctors**, **Export**.
-3. Click **Save project file** when you finish.
+2. Work down the steps in the sidebar: **Files**, **Sessions and rules**, **Schedule**, **Rooms**, **Proctors**, **Teacher view**, **Export**.
+3. Open **Teacher view** to see where each person is in every period, who is free, and who is double-booked.
+4. Click **Save project file** when you finish.
 
 The page opens with made-up sample data. Blank templates are in the `templates` folder and on the **Files** step.
 
